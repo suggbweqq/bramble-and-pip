@@ -16,8 +16,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("=== BRAMBLE & PIP HEADLESS GAMEPLAY TEST SUITE ===")
 	_test_game_state_and_save()
-	_test_all_zones_build()
-	_test_player_controller()
+	await _test_all_zones_build()
+	await _test_player_controller()
 	_test_boss_and_beacon()
 	_test_quiz_data()
 
@@ -78,7 +78,8 @@ func _test_all_zones_build() -> void:
 				shard_count += 1
 		if zid in ["sunlit_cove", "mossfang_marsh", "frostbell_peak", "skyroot_canopy"]:
 			shard_count += 1 # 5 Glimps bonus shard per themed world
-		holder.queue_free()
+		holder.free()
+	await get_tree().physics_frame
 	print("Total reachable before quiz: shards=%d chimes=%d" % [shard_count, chime_count])
 	_assert(shard_count >= 16, "Enough Star Shards reachable (%d >= 16)" % shard_count)
 	_assert(chime_count >= 100, "Enough Sun Chimes reachable (%d >= 100)" % chime_count)
@@ -99,12 +100,21 @@ func _test_player_controller() -> void:
 	var p := BrambleController.new()
 	add_child(p)
 	p.teleport_to(Vector3(0, 1.0, 0), 0.0)
+	await get_tree().physics_frame
 
 	# Simulate Jump
 	p.coyote_timer = 0.14
 	p.trigger_jump_press()
 	p._physics_process(1.0 / 60.0)
 	_assert(p.velocity.y > 8.0, "Jump produces upward velocity (%.2f)" % p.velocity.y)
+	p.trigger_jump_release()
+
+	# Simulate Double-Jump Flutter
+	p._physics_process(1.0 / 60.0)
+	p.can_flutter = true
+	p.trigger_jump_press()
+	p._physics_process(1.0 / 60.0)
+	_assert(p.is_fluttering, "Mid-air jump triggers Pip wing flutter")
 	p.trigger_jump_release()
 
 	# Simulate Shield Burst
@@ -132,8 +142,8 @@ func _test_player_controller() -> void:
 	p.set_water_state(true, 5.0, false)
 	_assert(p.in_water, "Swim state activates cleanly")
 	p.set_water_state(false)
-	p.queue_free()
-	floor_body.queue_free()
+	p.free()
+	floor_body.free()
 
 
 func _test_boss_and_beacon() -> void:
@@ -153,7 +163,7 @@ func _test_boss_and_beacon() -> void:
 	for i in range(3):
 		beacon.on_seed_hit()
 	_assert(defeated[0] and boss.defeated, "Charging Great Glimp Beacon defeats Lady Vexa")
-	holder.queue_free()
+	holder.free()
 
 
 func _test_quiz_data() -> void:
