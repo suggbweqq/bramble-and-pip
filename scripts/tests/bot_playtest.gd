@@ -69,10 +69,11 @@ func _ready() -> void:
 
 	# 2. Clover Valley: Strut walk up the meadow ridge ramp & collect Star Shard + Chimes
 	var start_chimes := GameState.get_total_chimes()
-	await _walk_toward(Vector3(0, 0, -4), 220, true, 0)
+	await _walk_toward(Vector3(0, 4.8, -4), 260, true, 0)
 	print("Clover Valley after ramp walk pos=", p.global_position, " chimes=", GameState.get_total_chimes(), " shards=", GameState.get_total_shards())
-	_assert(p.global_position.y >= 3.2, "Bot climbed Clover Valley ridge ramp (y=%.2f)" % p.global_position.y)
+	_assert(p.global_position.y >= 4.4, "Bot seamlessly walked Clover Valley ridge ramp to top (y=%.2f)" % p.global_position.y)
 	_assert(GameState.get_total_chimes() > start_chimes, "Bot collected Sun Chimes while walking ramp (%d)" % GameState.get_total_chimes())
+	_assert(GameState.get_total_shards() >= 1, "Bot collected Clover Valley s_ridge Star Shard!")
 
 	# 3. Walk into swimming pond in Clover Valley and verify Swim + Air meter works
 	p.teleport_to(Vector3(14, 0.2, 14), 0.0)
@@ -97,12 +98,12 @@ func _ready() -> void:
 	GameState.request_zone_change("sunlit_cove", "start")
 	await _step_frames(12)
 	var before_shards := GameState.get_total_shards()
-	p.teleport_to(Vector3(12.2, 3.6, -11.0), PI)
-	await _step_frames(4)
-	await _walk_toward(Vector3(12.2, 3.6, -14.0), 120, false, 0)
+	p.teleport_to(Vector3(11.8, 3.6, -10.5), PI)
+	await _step_frames(6)
+	await _walk_toward(Vector3(11.8, 3.6, -14.2), 140, false, 0)
 	await _step_frames(8)
 	print("Sunlit Cove s_dock pos=", p.global_position, " shards_before=", before_shards, " shards_after=", GameState.get_total_shards())
-	_assert(GameState.get_total_shards() > before_shards, "Bot collected Sunlit Cove s_dock shard OUTSIDE lighthouse!")
+	_assert(GameState.get_total_shards() > before_shards and not p.is_flying, "Bot collected Sunlit Cove s_dock shard cleanly without accidental Flight launch!")
 
 	# 6. Mossfang Marsh: physically walk up the rebuilt Ruin Tower ramp!
 	GameState.request_zone_change("mossfang_marsh", "start")

@@ -33,7 +33,7 @@ func _ready() -> void:
 
 	var col := CollisionShape3D.new()
 	var sph := SphereShape3D.new()
-	sph.radius = 0.95 if kind == "shard" or kind == "glimp" else 0.78
+	sph.radius = 1.15 if kind == "shard" or kind == "glimp" else 0.85
 	col.shape = sph
 	add_child(col)
 
