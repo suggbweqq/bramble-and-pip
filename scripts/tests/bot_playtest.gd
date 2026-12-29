@@ -101,14 +101,17 @@ func _ready() -> void:
 		await _step_frames(2)
 		var to_e := enemy_node.global_position - p.global_position
 		p.facing_angle = atan2(to_e.x, to_e.z)
+		print("DEBUG_ENEMY_S1 p=", p.global_position, " e=", enemy_node.global_position, " hp=", enemy_node.hp, " cd=", p.shoot_cooldown, " seeds=", GameState.seed_pods)
 		p.trigger_shoot()
 		await _step_frames(22)
 		if is_instance_valid(enemy_node):
 			to_e = enemy_node.global_position - p.global_position
 			p.facing_angle = atan2(to_e.x, to_e.z)
+			print("DEBUG_ENEMY_S2 p=", p.global_position, " e=", enemy_node.global_position, " hp=", enemy_node.hp, " cd=", p.shoot_cooldown, " seeds=", GameState.seed_pods)
 			p.trigger_shoot()
 			await _step_frames(26)
 		var alive_hp := enemy_node.hp if is_instance_valid(enemy_node) else 0
+		print("DEBUG_ENEMY_END hp=", alive_hp)
 		_assert(alive_hp <= 0, "Real fired Seed Shots actually hit and defeat ground PatrolEnemy! (hp_left=%d)" % alive_hp)
 
 	# 2.7. REAL CRATE SHOOT TEST: smash a BreakableCrate with real Seed Shot!
@@ -127,7 +130,10 @@ func _ready() -> void:
 
 	# 2.8. REAL BOUNCE MUSHROOM TEST: bounce high off Clover Valley mushroom!
 	p.teleport_to(Vector3(-18.0, 0.5, 6.0), PI)
-	await _step_frames(18)
+	for f in range(18):
+		await get_tree().physics_frame
+		if f % 4 == 0 or f == 17:
+			print("DEBUG_MUSH f=", f, " y=", p.global_position.y, " vy=", p.velocity.y, " floor=", p.is_on_floor())
 	_assert(p.global_position.y >= 4.0, "BounceMushroom launches Bramble high (y=%.2f)" % p.global_position.y)
 
 	# 2.9. REAL SLAM SWITCH TEST: Ground Slam activates Clover Valley switch & spawns shard!
