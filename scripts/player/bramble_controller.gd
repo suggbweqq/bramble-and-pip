@@ -274,7 +274,7 @@ func _physics_process(delta: float) -> void:
 	if shoot_just and shoot_cooldown <= 0.0 and not is_slamming and GameState.current_form == "normal":
 		if GameState.consume_seed_pod():
 			shoot_cooldown = 0.26
-			var shot_dir := Vector3(sin(facing_angle), 0.14, cos(facing_angle)).normalized()
+			var shot_dir := Vector3(sin(facing_angle), 0.18, cos(facing_angle)).normalized()
 			if input_2d.y > 0.75:
 				shot_dir = Vector3(-sin(facing_angle), 0.12, -cos(facing_angle)).normalized()
 			var origin := global_position + Vector3(0, 1.15, 0) + shot_dir * 0.65

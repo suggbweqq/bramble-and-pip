@@ -16,6 +16,8 @@ var _active_npc: WorldEntities.NPCActor = null
 var _active_boss: BossVexa = null
 var _active_beacon: WorldEntities.GlimpBeacon = null
 var _victory_layer: CanvasLayer = null
+var _zone_load_token: int = 0
+var _boss_refill_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -81,6 +83,9 @@ func _ready() -> void:
 
 
 func _load_zone(zone_id: String, spawn_name: String) -> void:
+	_zone_load_token += 1
+	var my_token := _zone_load_token
+	_boss_refill_timer = 0.0
 	get_tree().call_group("enemy_bolts", "queue_free")
 	for c in world_container.get_children():
 		c.queue_free()
@@ -105,6 +110,10 @@ func _load_zone(zone_id: String, spawn_name: String) -> void:
 	var spawns: Dictionary = built["spawns"]
 	var spawn_pos: Vector3 = spawns.get(spawn_name, spawns.get("start", Vector3(0, 2, 0)))
 	player.teleport_to(spawn_pos, PI)
+	if camera_rig != null:
+		camera_rig.reset_behind_player()
+		camera_rig.yaw = camera_rig.target_yaw
+		camera_rig.pitch = camera_rig.target_pitch
 	GameState.apply_graphics_to_root(self)
 	hud.refresh()
 
@@ -113,6 +122,8 @@ func _load_zone(zone_id: String, spawn_name: String) -> void:
 			_on_quiz_won()
 		else:
 			await get_tree().create_timer(0.35).timeout
+			if my_token != _zone_load_token or GameState.current_zone != "quiz_tower":
+				return
 			quiz.start_quiz()
 	elif zone_id == "spire_rooftop" and _active_boss != null:
 		_active_boss.player = player
@@ -131,7 +142,16 @@ func _load_zone(zone_id: String, spawn_name: String) -> void:
 		_active_boss.start_battle()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	# Boss arena anti-softlock: auto-spawn Seed Pod refill if ammo runs low
+	if GameState.current_zone == "spire_rooftop" and _active_boss != null and not _active_boss.defeated:
+		if GameState.seed_pods < 15:
+			_boss_refill_timer += delta
+			if _boss_refill_timer >= 6.5:
+				_boss_refill_timer = 0.0
+				CollectibleItem.spawn(world_container, "seeds", "", "", Vector3(randf_range(-8, 8), 1.3, randf_range(-8, 8)))
+				GameState.emit_signal("toast_requested", "Fresh Seed Pods dropped!", Color(0.45, 0.88, 1.0))
+
 	var near: WorldEntities.NPCActor = null
 	for n in _zone_npcs:
 		if is_instance_valid(n) and n.player_near:
@@ -190,7 +210,20 @@ func _on_portal_activated(target_zone: String, spawn_name: String) -> void:
 
 
 func _on_player_shoot(origin: Vector3, dir: Vector3) -> void:
-	var p := GameProjectile.create(origin, dir, true, 26.0)
+	var aim_dir := dir
+	# Soft vertical lock-on assist against hovering Lady Vexa / Great Glimp Beacon
+	if GameState.current_zone == "spire_rooftop":
+		var target_node: Node3D = null
+		if _active_boss != null and not _active_boss.defeated and _active_boss.phase < 3:
+			target_node = _active_boss
+		elif _active_beacon != null and _active_beacon.active:
+			target_node = _active_beacon
+		if target_node != null:
+			var aim_pt := target_node.global_position + Vector3(0, 1.8, 0)
+			var to_t := (aim_pt - origin)
+			if to_t.length() > 0.5 and to_t.normalized().dot(dir.normalized()) > 0.45:
+				aim_dir = to_t.normalized()
+	var p := GameProjectile.create(origin, aim_dir, true, 28.0)
 	world_container.add_child(p)
 
 

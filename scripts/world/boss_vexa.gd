@@ -123,9 +123,9 @@ func _physics_process(delta: float) -> void:
 		return
 	orbit_t += delta * (0.72 if phase == 1 else 1.05 if phase == 2 else 0.58)
 	var rad := 10.5 if phase < 3 else 12.0
-	var hover_y := 3.6 + sin(orbit_t * 2.2) * 1.15
+	var hover_y := 2.7 + sin(orbit_t * 2.2) * 0.85
 	if phase == 2 and fmod(orbit_t, 5.2) > 3.6:
-		hover_y = 1.2 # swoops low!
+		hover_y = 1.1 # swoops low!
 	var desired := Vector3(cos(orbit_t) * rad, hover_y, sin(orbit_t) * rad)
 	global_position = global_position.lerp(desired, delta * 3.5)
 	var look_target := Vector3(player.global_position.x, global_position.y, player.global_position.z)

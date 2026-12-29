@@ -27,6 +27,20 @@ func _ready() -> void:
 	_rebuild_controls()
 
 
+func _process(_delta: float) -> void:
+	var blocked := GameState.active_dialogue or GameState.active_overlay
+	_root.visible = not blocked
+	if blocked and (_joy_touch_id != -1 or _cam_touch_id != -1):
+		_joy_touch_id = -1
+		_cam_touch_id = -1
+		if player != null:
+			player.touch_move = Vector2.ZERO
+			player.touch_jump_held = false
+			player.touch_strut_held = false
+		if _joy_knob != null and _joy_base != null:
+			_joy_knob.position = (_joy_base.size - _joy_knob.size) * 0.5
+
+
 func _glass_circle(bg: Color, border: Color, rad: int, bw: int = 3) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
@@ -81,14 +95,14 @@ func _rebuild_controls() -> void:
 	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_joy_base.add_child(_joy_knob)
 
-	# Modern frosted-glass + vibrant neon-ring action buttons (scaled LARGE by default!)
-	var d_jump := 96.0 * sc
-	var d_slam := 76.0 * sc
-	var d_strut := 74.0 * sc
-	var d_shot := 72.0 * sc
-	var d_aegis := 68.0 * sc
-	var d_cam := 56.0 * clampf(sc, 1.0, 1.20)
-	var pad := 24.0
+	# Modern frosted-glass + vibrant neon-ring action buttons (clamped cleanly inside 720p bottom half!)
+	var d_jump := minf(96.0 * sc, 130.0)
+	var d_slam := minf(76.0 * sc, 102.0)
+	var d_strut := minf(74.0 * sc, 98.0)
+	var d_shot := minf(72.0 * sc, 94.0)
+	var d_aegis := minf(66.0 * sc, 88.0)
+	var d_cam := minf(56.0 * clampf(sc, 1.0, 1.15), 64.0)
+	var pad := 22.0
 	var gap := 12.0
 
 	var j_x := -pad - d_jump
@@ -109,19 +123,19 @@ func _rebuild_controls() -> void:
 		func(): if player: player.touch_strut_held = true,
 		func(): if player: player.touch_strut_held = false, 15)
 
-	var sh_x := sl_x - 6.0
-	var sh_y := sl_y - gap - d_shot
+	var sh_x := sl_x - 4.0
+	var sh_y := sl_y - gap - d_shot - 2.0
 	_add_btn(_root, "●\nSHOT", Vector2(sh_x, sh_y), d_shot, Color(0.32, 0.78, 1.0),
 		func(): if player: player.trigger_shoot(),
 		func(): pass, 15)
 
-	var ae_x := sl_x - gap - d_aegis
-	var ae_y := -pad - d_aegis - 34.0
+	var ae_x := sl_x - gap - d_aegis - 4.0
+	var ae_y := -pad - d_aegis - 16.0
 	_add_btn(_root, "◆\nAEGIS", Vector2(ae_x, ae_y), d_aegis, Color(0.82, 0.48, 1.0),
 		func(): if player: player.trigger_shield(),
 		func(): pass, 14)
 
-	var cm_x := -pad - d_cam - 10.0
+	var cm_x := -pad - d_cam - 12.0
 	var cm_y := st_y - gap - d_cam
 	_add_btn(_root, "◎\nCAM", Vector2(cm_x, cm_y), d_cam, Color(0.76, 0.86, 1.0),
 		func():
@@ -162,7 +176,7 @@ func _add_btn(parent: Control, label: String, br_offset: Vector2, diam: float, a
 
 
 func _input(event: InputEvent) -> void:
-	if player == null or _joy_base == null:
+	if player == null or _joy_base == null or GameState.active_dialogue or GameState.active_overlay:
 		return
 	var vp_size := get_viewport().get_visible_rect().size
 	var joy_center := _joy_base.global_position + _joy_base.size * 0.5
@@ -200,4 +214,4 @@ func _update_joy(pos: Vector2) -> void:
 		vec = vec.normalized() * _joy_radius
 	var norm := vec / _joy_radius
 	player.touch_move = norm
-	_joy_knob.position = (_joy_base.size - _joy_knob.size) * 0.5 + vec * 0.56
+	_joy_knob.position = (_joy_base.size - _joy_knob.size) * 0.5 + vec * 0.44

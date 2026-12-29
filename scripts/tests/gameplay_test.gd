@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_v21_settings_camera_and_physics()
 	_test_v22_npcs_and_optimizations()
 	_test_v23_brightness_and_ui()
+	await _test_v24_geometry_and_bugfixes()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -268,3 +269,108 @@ func _test_v23_brightness_and_ui() -> void:
 	_assert(GameState.button_scale_factor() >= 1.30, "LARGE default button scale is extra big (%.2f)" % GameState.button_scale_factor())
 	var gp := UIStyle.glass_panel()
 	_assert(gp != null and gp.corner_radius_top_left >= 20, "UIStyle glass panel builds modern rounded style")
+
+
+func _test_v24_geometry_and_bugfixes() -> void:
+	# 1. Verify Sunlit Cove s_dock Star Shard is OUTSIDE the solid lighthouse tower (r=3.3 at (18,-14))
+	var holder := Node3D.new()
+	add_child(holder)
+	WorldBuilder.build_zone(holder, "sunlit_cove")
+	var found_dock := false
+	for child in holder.get_children():
+		if child is CollectibleItem and (child as CollectibleItem).item_id == "s_dock":
+			found_dock = true
+			var dist := Vector2(child.position.x - 18.0, child.position.z + 14.0).length()
+			_assert(dist > 4.0, "Sunlit Cove s_dock shard outside lighthouse tower (dist=%.2f)" % dist)
+	_assert(found_dock, "Sunlit Cove s_dock shard exists")
+	holder.free()
+
+	# 2. Verify Frostbell Peak s_east shard is separated from Flight Pad
+	var fh := Node3D.new()
+	add_child(fh)
+	WorldBuilder.build_zone(fh, "frostbell_peak")
+	var shard_pos := Vector3.ZERO
+	var pad_pos := Vector3.ZERO
+	var has_s := false
+	var has_p := false
+	for child in fh.get_children():
+		if child is CollectibleItem and (child as CollectibleItem).item_id == "s_east":
+			shard_pos = child.position; has_s = true
+		elif child is WorldEntities.FlightPad:
+			pad_pos = child.position; has_p = true
+	_assert(has_s and has_p and Vector2(shard_pos.x - pad_pos.x, shard_pos.z - pad_pos.z).length() >= 3.5, "Frostbell s_east shard separated from Flight Pad")
+	fh.free()
+
+	# 3. Verify Clover Valley s_switch shard lands over solid stone bridge (x in -4.5..4.5)
+	var ch := Node3D.new()
+	add_child(ch)
+	WorldBuilder.build_zone(ch, "clover_valley")
+	for child in ch.get_children():
+		if child is WorldEntities.SlamSwitch:
+			var sw := child as WorldEntities.SlamSwitch
+			_assert(absf(sw.target_shard_pos.x) <= 4.0, "Clover Valley switch shard lands over bridge (x=%.2f)" % sw.target_shard_pos.x)
+	ch.free()
+
+	# 4. Verify TouchControls blocks overlap-free layout & hides on overlay
+	var tc := TouchControls.new()
+	add_child(tc)
+	var p := BrambleController.new()
+	add_child(p)
+	tc.player = p
+	GameState.active_overlay = true
+	tc._process(0.016)
+	_assert(not tc._root.visible, "TouchControls hides when overlay/menu is active")
+	GameState.active_overlay = false
+	tc._process(0.016)
+	_assert(tc._root.visible, "TouchControls shows again during gameplay")
+	# Check pairwise button bounding-circle non-overlap at XL size!
+	GameState.button_size = "xl"
+	tc._rebuild_controls()
+	await get_tree().process_frame
+	var btns: Array[Button] = []
+	for child in tc._root.get_children():
+		if child is Button:
+			btns.append(child as Button)
+	var overlaps := 0
+	for i in range(btns.size()):
+		for j in range(i + 1, btns.size()):
+			var a := btns[i]
+			var b := btns[j]
+			var ca := Vector2(a.offset_left + a.offset_right, a.offset_top + a.offset_bottom) * 0.5
+			var cb := Vector2(b.offset_left + b.offset_right, b.offset_top + b.offset_bottom) * 0.5
+			var rsum := ((a.offset_right - a.offset_left) + (b.offset_right - b.offset_left)) * 0.5
+			if ca.distance_to(cb) < rsum - 2.0:
+				overlaps += 1
+				push_error("Button overlap: %s vs %s (dist=%.1f < %.1f)" % [a.text, b.text, ca.distance_to(cb), rsum])
+	_assert(overlaps == 0, "Zero TouchControls button overlaps at XL size (%d buttons)" % btns.size())
+	GameState.button_size = "large"
+	tc.free()
+	p.free()
+
+	# 5. Verify Whispering Spire Quiz Tower stairs ramp reaches 8.4m terrace cleanly
+	var sh := Node3D.new()
+	add_child(sh)
+	WorldBuilder.build_zone(sh, "whispering_spire")
+	var max_ramp_top := 0.0
+	for child in sh.get_children():
+		if child is StaticBody3D and absf(child.rotation_degrees.x) > 15.0:
+			var cs := child.get_child(0) as CollisionShape3D
+			var bs := cs.shape as BoxShape3D
+			var top_y: float = child.position.y + bs.size.z * 0.5 * sin(deg_to_rad(absf(child.rotation_degrees.x)))
+			max_ramp_top = maxf(max_ramp_top, top_y)
+	_assert(max_ramp_top >= 8.0, "Whispering Spire upper ramp reaches Quiz Tower terrace (top=%.2fm >= 8.0m)" % max_ramp_top)
+	sh.free()
+
+	# 6. Verify Mossfang Marsh & Frostbell Peak summit ramps reach 6.2m tops cleanly
+	for zpair in [["mossfang_marsh", 6.0], ["frostbell_peak", 6.0]]:
+		var zh := Node3D.new()
+		add_child(zh)
+		WorldBuilder.build_zone(zh, zpair[0])
+		var best_top := 0.0
+		for child in zh.get_children():
+			if child is StaticBody3D and absf(child.rotation_degrees.x) > 15.0:
+				var cs := child.get_child(0) as CollisionShape3D
+				var bs := cs.shape as BoxShape3D
+				best_top = maxf(best_top, child.position.y + bs.size.z * 0.5 * sin(deg_to_rad(absf(child.rotation_degrees.x))))
+		_assert(best_top >= float(zpair[1]), "Zone '%s' ramp reaches summit (top=%.2fm >= %.2fm)" % [zpair[0], best_top, float(zpair[1])])
+		zh.free()
