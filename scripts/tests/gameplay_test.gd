@@ -20,7 +20,7 @@ func _ready() -> void:
 	await _test_player_controller()
 	_test_boss_and_beacon()
 	_test_quiz_data()
-	_test_v2_visuals_and_gimmicks()
+	await _test_v2_visuals_and_gimmicks()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -185,9 +185,11 @@ func _test_v2_visuals_and_gimmicks() -> void:
 	var mp := WorldEntities.MovingPlatform.new()
 	mp.start_pos = Vector3(0, 1, 0)
 	mp.end_pos = Vector3(0, 5, 0)
+	mp.speed = 1.6
 	holder.add_child(mp)
-	mp._physics_process(0.8)
-	_assert(mp.position.y > 1.0, "MovingPlatform smoothly moves toward target")
+	for i in range(10):
+		await get_tree().physics_frame
+	_assert(mp.position.y > 1.01, "MovingPlatform smoothly moves toward target (y=%.3f)" % mp.position.y)
 	var bm := WorldEntities.BounceMushroom.new()
 	holder.add_child(bm)
 	var wf := WorldEntities.Waterfall.new()

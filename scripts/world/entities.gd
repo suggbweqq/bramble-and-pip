@@ -303,9 +303,10 @@ class MovingPlatform extends AnimatableBody3D:
 
 	func _physics_process(delta: float) -> void:
 		_t += delta * speed
-		var alpha := (sin(_t) * 0.5 + 0.5)
+		var alpha := sin(_t - PI * 0.5) * 0.5 + 0.5
 		alpha = alpha * alpha * (3.0 - 2.0 * alpha)
-		position = start_pos.lerp(end_pos, alpha)
+		var next_pos := start_pos.lerp(end_pos, alpha)
+		global_transform.origin = next_pos
 
 
 class BounceMushroom extends Area3D:
