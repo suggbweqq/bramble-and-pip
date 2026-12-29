@@ -1,0 +1,263 @@
+extends Node3D
+## Main gameplay scene coordinator: loads zones, connects player/camera/HUD/dialogue/quiz/boss/victory.
+
+var world_container: Node3D
+var player: BrambleController
+var camera_rig: OrbitCamera
+var hud: GameHUD
+var touch_ui: TouchControls
+var dialogue: DialogueBox
+var quiz: QuizOverlay
+var pause_ui: PauseOverlay
+
+var _zone_npcs: Array = []
+var _active_npc: WorldEntities.NPCActor = null
+var _active_boss: BossVexa = null
+var _active_beacon: WorldEntities.GlimpBeacon = null
+var _victory_layer: CanvasLayer = null
+
+
+func _ready() -> void:
+	GameState.is_timer_running = true
+
+	world_container = Node3D.new()
+	add_child(world_container)
+
+	player = BrambleController.new()
+	add_child(player)
+	player.shoot_requested.connect(_on_player_shoot)
+	player.slam_impact.connect(_on_slam_impact)
+	player.player_ko.connect(_on_player_ko)
+
+	camera_rig = OrbitCamera.new()
+	add_child(camera_rig)
+	camera_rig.attach_to(player)
+	player.camera_rig = camera_rig
+
+	hud = GameHUD.new()
+	add_child(hud)
+	hud.pause_pressed.connect(func(): pause_ui.open_pause())
+	hud.interact_pressed.connect(_on_interact_pressed)
+	player.mode_changed.connect(hud.set_mode)
+	player.air_changed.connect(hud.set_air)
+
+	touch_ui = TouchControls.new()
+	touch_ui.player = player
+	touch_ui.camera_rig = camera_rig
+	add_child(touch_ui)
+
+	dialogue = DialogueBox.new()
+	add_child(dialogue)
+
+	quiz = QuizOverlay.new()
+	add_child(quiz)
+	quiz.quiz_won.connect(_on_quiz_won)
+	quiz.quiz_failed.connect(_on_quiz_failed)
+
+	pause_ui = PauseOverlay.new()
+	add_child(pause_ui)
+	pause_ui.warp_hub_requested.connect(func(): _load_zone("whispering_spire", "start"))
+	pause_ui.quit_to_menu.connect(func():
+		GameState.is_timer_running = false
+		get_tree().change_scene_to_file("res://scenes/main/main_menu.tscn")
+	)
+
+	GameState.zone_requested.connect(_load_zone)
+	_load_zone(GameState.current_zone, GameState.current_spawn)
+
+	if not GameState.intro_seen and GameState.current_zone == "clover_valley":
+		GameState.intro_seen = true
+		GameState.save_game()
+		dialogue.show_lines(DialogueData.INTRO_LINES)
+
+
+func _load_zone(zone_id: String, spawn_name: String) -> void:
+	for c in world_container.get_children():
+		c.queue_free()
+	_zone_npcs.clear()
+	_active_npc = null
+	_active_boss = null
+	_active_beacon = null
+	hud.set_boss(false)
+	hud.set_prompt(false)
+	player.on_ice = false
+	player.set_water_state(false)
+
+	GameState.current_zone = zone_id
+	var info: Dictionary = GameState.WORLD_INFO.get(zone_id, {})
+	AudioManager.play_music(String(info.get("music", "meadow")))
+
+	var built := WorldBuilder.build_zone(world_container, zone_id, _on_boss_defeated, _on_portal_activated, _on_npc_talk)
+	_zone_npcs = built["npcs"]
+	_active_boss = built["boss"]
+	_active_beacon = built["beacon"]
+
+	var spawns: Dictionary = built["spawns"]
+	var spawn_pos: Vector3 = spawns.get(spawn_name, spawns.get("start", Vector3(0, 2, 0)))
+	player.teleport_to(spawn_pos, PI)
+	hud.refresh()
+
+	if zone_id == "quiz_tower":
+		if GameState.quiz_cleared:
+			_on_quiz_won()
+		else:
+			await get_tree().create_timer(0.35).timeout
+			quiz.start_quiz()
+	elif zone_id == "spire_rooftop" and _active_boss != null:
+		_active_boss.player = player
+		_active_boss.project_parent = world_container
+		_active_boss.boss_hp_changed.connect(func(hp, mhp, ph): hud.set_boss(true, hp, mhp, ph))
+		_active_boss.boss_phase_announce.connect(func(txt): GameState.emit_signal("toast_requested", txt, Color(1.0, 0.72, 1.0)))
+		_active_boss.beacon_phase_started.connect(func():
+			if _active_beacon != null:
+				_active_beacon.activate_final_phase()
+		)
+		if _active_beacon != null:
+			_active_beacon.beacon_fired.connect(func():
+				if _active_boss != null:
+					_active_boss.defeat_by_beacon()
+			)
+		_active_boss.start_battle()
+
+
+func _process(_delta: float) -> void:
+	var near: WorldEntities.NPCActor = null
+	for n in _zone_npcs:
+		if is_instance_valid(n) and n.player_near:
+			near = n
+			break
+	_active_npc = near
+	if _active_npc != null and not GameState.active_dialogue and not GameState.active_overlay:
+		hud.set_prompt(true, "TALK: " + _active_npc.npc_name)
+		if Input.is_action_just_pressed("action_interact"):
+			_on_interact_pressed()
+	else:
+		hud.set_prompt(false)
+
+
+func _on_interact_pressed() -> void:
+	if _active_npc != null:
+		_active_npc.interact()
+
+
+func _on_npc_talk(npc_id: String, npc_role: String) -> void:
+	var lines: Array = DialogueData.NPC_DIALOGUES.get(npc_id, [])
+	if lines.size() > 0:
+		dialogue.show_lines(lines)
+	if npc_role == "clara_secret" and _active_npc != null and _active_npc.secret_id != "":
+		GameState.learn_clara_secret(_active_npc.secret_id)
+		GameState.emit_signal("toast_requested", "Learned Clara's secret for Quiz Tower!", Color(0.55, 0.96, 0.78))
+	elif npc_role == "thornwick_beetle":
+		if GameState.current_form == "beetle":
+			GameState.set_form("normal")
+			GameState.emit_signal("toast_requested", "Restored to Bramble & Pip!", Color(1.0, 0.86, 0.32))
+		elif GameState.mystic_coins >= 2:
+			GameState.set_form("beetle")
+			AudioManager.play_sfx("portal")
+			GameState.emit_signal("toast_requested", "Form Shift: Moss Beetle! Immune to marsh mire!", Color(0.38, 0.96, 0.56))
+		else:
+			GameState.emit_signal("toast_requested", "Find 2 Mystic Coins in the marsh first!", Color(0.86, 0.62, 1.0))
+	elif npc_role == "thornwick_cloud":
+		if GameState.current_form == "cloud_puff":
+			GameState.set_form("normal")
+		elif GameState.mystic_coins >= 2:
+			GameState.set_form("cloud_puff")
+			AudioManager.play_sfx("portal")
+			GameState.emit_signal("toast_requested", "Form Shift: Cloud Puff! High floaty jumps!", Color(0.82, 0.94, 1.0))
+		else:
+			GameState.emit_signal("toast_requested", "Find 2 Mystic Coins in Skyroot Canopy first!", Color(0.86, 0.62, 1.0))
+
+
+func _on_portal_activated(target_zone: String, spawn_name: String) -> void:
+	_load_zone(target_zone, spawn_name)
+
+
+func _on_player_shoot(origin: Vector3, dir: Vector3) -> void:
+	var p := GameProjectile.create(origin, dir, true, 26.0)
+	world_container.add_child(p)
+
+
+func _on_slam_impact(origin: Vector3, radius: float) -> void:
+	for child in world_container.get_children():
+		if child is Node3D and child.has_method("on_slam_hit"):
+			if (child as Node3D).global_position.distance_to(origin) <= radius:
+				child.on_slam_hit()
+
+
+func _on_player_ko() -> void:
+	GameState.restore_after_ko()
+	GameState.emit_signal("toast_requested", "Oh no! Returning to zone start...", Color(1.0, 0.45, 0.45))
+	_load_zone(GameState.current_zone, GameState.current_spawn)
+
+
+func _on_quiz_won() -> void:
+	AudioManager.play_sfx("victory")
+	GameState.emit_signal("toast_requested", "Quiz Cleared! Heading to the Spire Rooftop!", Color(1.0, 0.88, 0.24))
+	await get_tree().create_timer(1.1).timeout
+	_load_zone("spire_rooftop", "start")
+
+
+func _on_quiz_failed() -> void:
+	GameState.emit_signal("toast_requested", "Vexa knocked you down! Try again from Whispering Spire.", Color(1.0, 0.45, 0.45))
+	_load_zone("whispering_spire", "start")
+
+
+func _on_boss_defeated() -> void:
+	GameState.boss_defeated = true
+	GameState.is_timer_running = false
+	GameState.save_game()
+	hud.set_boss(false)
+	dialogue.show_lines(DialogueData.ENDING_LINES)
+	await dialogue.dialogue_finished
+	_show_victory_screen()
+
+
+func _show_victory_screen() -> void:
+	if _victory_layer != null:
+		return
+	_victory_layer = CanvasLayer.new()
+	_victory_layer.layer = 20
+	add_child(_victory_layer)
+	GameState.active_overlay = true
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.06, 0.10, 0.22, 0.86)
+	_victory_layer.add_child(bg)
+
+	var p := PanelContainer.new()
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.offset_left = -310; p.offset_right = 310
+	p.offset_top = -190; p.offset_bottom = 190
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+
+	var t := Label.new()
+	t.text = "🎉 VICTORY! MIMI IS SAVED! 🎉"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 28)
+	t.add_theme_color_override("font_color", Color(1.0, 0.88, 0.26))
+	vb.add_child(t)
+
+	var mins := int(GameState.play_time_seconds) / 60
+	var secs := int(GameState.play_time_seconds) % 60
+	var s := Label.new()
+	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s.add_theme_font_size_override("font_size", 20)
+	s.text = "★ Star Shards: %d\n♪ Sun Chimes: %d\n✦ Glimps Rescued: %d\nClear Time: %02d:%02d" % [
+		GameState.get_total_shards(),
+		GameState.get_total_chimes(),
+		GameState.get_total_glimps(),
+		mins, secs
+	]
+	vb.add_child(s)
+
+	var btn := Button.new()
+	btn.text = "RETURN TO TITLE"
+	btn.custom_minimum_size = Vector2(0, 52)
+	btn.pressed.connect(func():
+		get_tree().change_scene_to_file("res://scenes/main/main_menu.tscn")
+	)
+	vb.add_child(btn)
+	p.add_child(vb)
+	_victory_layer.add_child(p)

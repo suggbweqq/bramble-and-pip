@@ -1,0 +1,164 @@
+extends Node3D
+## Headless Godot 4.3 automated gameplay & physics verification suite for Bramble & Pip.
+
+var failures: Array[String] = []
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if not cond:
+		failures.append(msg)
+		push_error("FAIL: " + msg)
+	else:
+		print("PASS: " + msg)
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	print("=== BRAMBLE & PIP HEADLESS GAMEPLAY TEST SUITE ===")
+	_test_game_state_and_save()
+	_test_all_zones_build()
+	_test_player_controller()
+	_test_boss_and_beacon()
+	_test_quiz_data()
+
+	if failures.is_empty():
+		print("ALL_BRAMBLE_TESTS_PASSED")
+		get_tree().quit(0)
+	else:
+		print("TESTS_FAILED_COUNT=%d" % failures.size())
+		get_tree().quit(1)
+
+
+func _test_game_state_and_save() -> void:
+	GameState.reset_new_game()
+	_assert(GameState.health == 5 and GameState.max_health == 5, "Initial health is 5/5")
+	_assert(GameState.get_total_shards() == 0, "Initial shards is 0")
+
+	# Test 5 Glimps bonus Star Shard
+	for i in range(5):
+		GameState.collect_glimp("sunlit_cove", "tg%d" % i, "Azure")
+	_assert(GameState.get_zone_glimp_count("sunlit_cove") == 5, "5 Glimps recorded in sunlit_cove")
+	_assert(GameState.get_total_shards() == 1, "Rescuing 5 Glimps grants 1 bonus Star Shard")
+
+	# Hollow berry max HP upgrade
+	for i in range(3):
+		GameState.collect_hollow_berry("clover_valley", "th%d" % i)
+	_assert(GameState.max_health == 6, "3 Hollow Berries upgrade max HP to 6")
+
+	# Portal unlock check
+	var chk_cove := GameState.can_enter_world("sunlit_cove")
+	_assert(bool(chk_cove["ok"]), "Sunlit Cove unlocks with 1 Star Shard")
+	var chk_quiz := GameState.can_enter_world("quiz_tower")
+	_assert(not bool(chk_quiz["ok"]), "Quiz Tower locked before 16 shards / 100 chimes")
+
+	# Save/load round-trip
+	GameState.learn_clara_secret("turnip")
+	GameState.save_game()
+	GameState.collected_shards.clear()
+	GameState.clara_secrets_learned.clear()
+	var loaded := GameState.load_game()
+	_assert(loaded and GameState.get_total_shards() == 1 and GameState.clara_secrets_learned.has("turnip"), "Save/Load preserves shards and Clara secrets")
+
+
+func _test_all_zones_build() -> void:
+	GameState.reset_new_game()
+	var shard_count := 0
+	var chime_count := 0
+	for zid in GameState.WORLD_ORDER:
+		var holder := Node3D.new()
+		add_child(holder)
+		var built := WorldBuilder.build_zone(holder, zid)
+		_assert(built["spawns"].has("start"), "Zone '%s' has start spawn" % zid)
+		for child in holder.get_children():
+			if child is CollectibleItem:
+				var c := child as CollectibleItem
+				if c.kind == "shard": shard_count += 1
+				elif c.kind == "chime": chime_count += 1
+			elif child is WorldEntities.SlamSwitch:
+				shard_count += 1
+		if zid in ["sunlit_cove", "mossfang_marsh", "frostbell_peak", "skyroot_canopy"]:
+			shard_count += 1 # 5 Glimps bonus shard per themed world
+		holder.queue_free()
+	print("Total reachable before quiz: shards=%d chimes=%d" % [shard_count, chime_count])
+	_assert(shard_count >= 16, "Enough Star Shards reachable (%d >= 16)" % shard_count)
+	_assert(chime_count >= 100, "Enough Sun Chimes reachable (%d >= 100)" % chime_count)
+
+
+func _test_player_controller() -> void:
+	GameState.reset_new_game()
+	var floor_body := StaticBody3D.new()
+	floor_body.collision_layer = 1
+	var fc := CollisionShape3D.new()
+	var fb := BoxShape3D.new()
+	fb.size = Vector3(40, 1, 40)
+	fc.shape = fb
+	floor_body.add_child(fc)
+	floor_body.position = Vector3(0, -0.5, 0)
+	add_child(floor_body)
+
+	var p := BrambleController.new()
+	add_child(p)
+	p.teleport_to(Vector3(0, 1.0, 0), 0.0)
+
+	# Simulate Jump
+	p.coyote_timer = 0.14
+	p.trigger_jump_press()
+	p._physics_process(1.0 / 60.0)
+	_assert(p.velocity.y > 8.0, "Jump produces upward velocity (%.2f)" % p.velocity.y)
+	p.trigger_jump_release()
+
+	# Simulate Shield Burst
+	var before_aegis := GameState.aegis_feathers
+	p.trigger_shield()
+	p._physics_process(1.0 / 60.0)
+	_assert(p.is_shielded and GameState.aegis_feathers == before_aegis - 1, "Aegis Shield activates and spends 1 feather")
+
+	# Simulate Seed Shot
+	var shot_fired := [false]
+	p.shoot_requested.connect(func(_o, _d): shot_fired[0] = true)
+	p.trigger_shoot()
+	p._physics_process(1.0 / 60.0)
+	_assert(shot_fired[0], "Seed Shot emits projectile signal")
+
+	# Simulate Flight Launch
+	p.launch_flight(14.0)
+	_assert(p.is_flying and p.velocity.y >= 13.0, "Flight Pad launches Bramble & Pip into flight")
+
+	# Simulate Form Shift steep slope angle
+	GameState.set_form("beetle")
+	_assert(rad_to_deg(p.floor_max_angle) >= 60.0, "Moss Beetle boosts steep slope angle")
+
+	# Simulate Swim state
+	p.set_water_state(true, 5.0, false)
+	_assert(p.in_water, "Swim state activates cleanly")
+	p.set_water_state(false)
+	p.queue_free()
+	floor_body.queue_free()
+
+
+func _test_boss_and_beacon() -> void:
+	var holder := Node3D.new()
+	add_child(holder)
+	var defeated := [false]
+	var built := WorldBuilder.build_zone(holder, "spire_rooftop", func(): defeated[0] = true)
+	var boss: BossVexa = built["boss"]
+	var beacon: WorldEntities.GlimpBeacon = built["beacon"]
+	_assert(boss != null and beacon != null, "Spire Rooftop spawns Lady Vexa and Great Glimp Beacon")
+	beacon.beacon_fired.connect(func(): boss.defeat_by_beacon())
+	boss.beacon_phase_started.connect(func(): beacon.activate_final_phase())
+	boss.start_battle()
+	for i in range(9):
+		boss.on_seed_hit()
+	_assert(boss.phase == 3 and beacon.active, "Lady Vexa enters Phase 3 and wakes the Great Glimp Beacon")
+	for i in range(3):
+		beacon.on_seed_hit()
+	_assert(defeated[0] and boss.defeated, "Charging Great Glimp Beacon defeats Lady Vexa")
+	holder.queue_free()
+
+
+func _test_quiz_data() -> void:
+	_assert(DialogueData.QUIZ_QUESTIONS.size() >= 7, "Quiz Tower has 7 trivia questions")
+	for q in DialogueData.QUIZ_QUESTIONS:
+		var opts: Array = q["options"]
+		var ans: int = int(q["answer"])
+		_assert(opts.size() == 4 and ans >= 0 and ans < 4, "Quiz question valid answer index")
