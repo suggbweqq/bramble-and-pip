@@ -97,13 +97,19 @@ func _ready() -> void:
 			break
 	if enemy_node != null:
 		var ep := enemy_node.global_position
-		p.teleport_to(ep + Vector3(0, 0.0, 4.5), PI) # face straight -Z toward enemy
+		p.teleport_to(ep + Vector3(0, 0.0, 5.5), PI) # safe distance facing straight -Z
 		await _step_frames(2)
+		var to_e := enemy_node.global_position - p.global_position
+		p.facing_angle = atan2(to_e.x, to_e.z)
 		p.trigger_shoot()
-		await _step_frames(20)
-		p.trigger_shoot()
-		await _step_frames(25)
-		_assert(not is_instance_valid(enemy_node) or enemy_node.hp <= 0, "Real fired Seed Shots actually hit and defeat ground PatrolEnemy!")
+		await _step_frames(22)
+		if is_instance_valid(enemy_node):
+			to_e = enemy_node.global_position - p.global_position
+			p.facing_angle = atan2(to_e.x, to_e.z)
+			p.trigger_shoot()
+			await _step_frames(26)
+		var alive_hp := enemy_node.hp if is_instance_valid(enemy_node) else 0
+		_assert(alive_hp <= 0, "Real fired Seed Shots actually hit and defeat ground PatrolEnemy! (hp_left=%d)" % alive_hp)
 
 	# 2.7. REAL CRATE SHOOT TEST: smash a BreakableCrate with real Seed Shot!
 	var crate_node: WorldEntities.BreakableCrate = null

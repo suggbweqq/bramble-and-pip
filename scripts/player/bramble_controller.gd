@@ -84,6 +84,7 @@ var _col_shape: CollisionShape3D
 var _was_on_floor: bool = true
 var _last_mode: String = ""
 var _last_air_ratio: float = 1.0
+var _skip_jump_cut: bool = false
 
 
 func _ready() -> void:
@@ -170,6 +171,7 @@ func bounce(impulse_y: float = 14.0) -> void:
 	velocity.y = impulse_y
 	can_flutter = true
 	is_slamming = false
+	_skip_jump_cut = true
 	if visual != null:
 		visual.trigger_squash(-0.28)
 	GameState.vibrate(22)
@@ -343,6 +345,7 @@ func _process_ground_air(delta: float, move_dir: Vector3, jump_just: bool, jump_
 		coyote_timer = COYOTE_TIME
 		can_flutter = true
 		is_fluttering = false
+		_skip_jump_cut = false
 		if is_slamming:
 			is_slamming = false
 			slam_ring_t = 1.0
@@ -449,8 +452,10 @@ func _process_ground_air(delta: float, move_dir: Vector3, jump_just: bool, jump_
 			velocity.y = maxf(velocity.y, 0.0) * 0.28 + FLUTTER_VEL
 			AudioManager.play_sfx("flutter")
 
-		# Variable jump cut + Apex hang-time + Pip glide
-		if not jump_held and velocity.y > 4.5 and not is_fluttering:
+		# Variable jump cut (NEVER cuts BounceMushroom / enemy stomp bounces!) + Apex hang-time + Pip glide
+		if velocity.y <= 0.0:
+			_skip_jump_cut = false
+		if not jump_held and not _skip_jump_cut and not is_fluttering and velocity.y > 4.5:
 			velocity.y *= 0.87
 		var grav_mult := APEX_GRAVITY_MULT if (not on_floor and absf(velocity.y) < 2.2) else 1.0
 		velocity.y -= GRAVITY * grav_mult * delta

@@ -13,6 +13,7 @@ class PatrolEnemy extends CharacterBody3D:
 	var _body_mat: StandardMaterial3D
 	var _body_mesh: MeshInstance3D
 	var _flash_t: float = 0.0
+	var _stun_t: float = 0.0
 	var _alive: bool = true
 
 	func _ready() -> void:
@@ -103,6 +104,14 @@ class PatrolEnemy extends CharacterBody3D:
 		else:
 			_body_mat.emission_enabled = false
 
+		if _stun_t > 0.0:
+			_stun_t -= delta
+			velocity.x = lerpf(velocity.x, 0.0, delta * 12.0)
+			velocity.z = lerpf(velocity.z, 0.0, delta * 12.0)
+			velocity.y = -12.0 if not is_on_floor() else 0.0
+			move_and_slide()
+			return
+
 		var target := origin + Vector3(cos(_t) * patrol_radius, 0, sin(_t) * patrol_radius)
 		var dir := target - global_position
 		dir.y = 0
@@ -134,7 +143,8 @@ class PatrolEnemy extends CharacterBody3D:
 		if not _alive:
 			return
 		hp -= dmg
-		_flash_t = 0.22
+		_flash_t = 0.26
+		_stun_t = 0.32
 		AudioManager.play_sfx("bonk")
 		if hp <= 0:
 			_alive = false
