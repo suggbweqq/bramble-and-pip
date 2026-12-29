@@ -755,7 +755,7 @@ static func _build_spire_rooftop(root: Node3D, result: Dictionary, boss_cb: Call
 	result["beacon"] = beacon
 
 	var boss := BossVexa.new()
-	boss.position = Vector3(0, 4.5, -10)
+	boss.position = Vector3(0, 2.7, -10.5)
 	if boss_cb.is_valid():
 		boss.boss_defeated.connect(boss_cb)
 	root.add_child(boss)

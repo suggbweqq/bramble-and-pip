@@ -257,7 +257,8 @@ func _on_player_shoot(origin: Vector3, dir: Vector3) -> void:
 					best_dir = to_c.normalized()
 		aim_dir = best_dir
 
-	var p := GameProjectile.create(origin, aim_dir, true, 28.0)
+	var shot_speed := 38.0 if GameState.current_zone == "spire_rooftop" else 28.0
+	var p := GameProjectile.create(origin, aim_dir, true, shot_speed)
 	world_container.add_child(p)
 
 

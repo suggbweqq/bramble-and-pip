@@ -16,7 +16,7 @@ var hp: int = MAX_HP
 var phase: int = 1
 var player: Node3D
 var project_parent: Node3D
-var orbit_t: float = 0.0
+var orbit_t: float = -PI * 0.5
 var attack_timer: float = 2.0
 var defeated: bool = false
 var _shield_mesh: MeshInstance3D

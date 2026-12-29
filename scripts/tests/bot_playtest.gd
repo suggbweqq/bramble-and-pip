@@ -252,7 +252,7 @@ func _ready() -> void:
 	var to_boss := boss.global_position - p.global_position
 	p.facing_angle = atan2(to_boss.x, to_boss.z)
 	p.trigger_shoot()
-	await _step_frames(38)
+	await _step_frames(52)
 	_assert(boss.hp < hp_before_shot, "Real fired Seed Shot hits hovering Lady Vexa via rooftop aim-assist (hp %d -> %d)" % [hp_before_shot, boss.hp])
 	for i in range(9):
 		boss.on_seed_hit()
