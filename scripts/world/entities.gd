@@ -48,7 +48,7 @@ class PatrolEnemy extends CharacterBody3D:
 			var hmat := StandardMaterial3D.new()
 			hmat.albedo_color = Color(0.95, 0.86, 0.62)
 			horn.material_override = hmat
-			horn.position = Vector3(sgn * 0.34, 1.24, 0.05)
+			horn.position = Vector3(sgn * 0.34, 0.56, 0.05)
 			horn.rotation_degrees = Vector3(0, 0, -sgn * 26)
 			_body_mesh.add_child(horn)
 
@@ -673,7 +673,7 @@ class WorldPortal extends Area3D:
 		base.position = Vector3(0, 0.21, 0)
 		add_child(base)
 
-		# Sculpted stone archway pillars flanking the portal
+		# Sculpted stone archway pillars & top lintel beam framing the portal
 		for sgn in [-1.0, 1.0]:
 			var pil := MeshInstance3D.new()
 			var pm := BoxMesh.new()
@@ -682,6 +682,13 @@ class WorldPortal extends Area3D:
 			pil.material_override = TextureFactory.get_material("stone", Color(0.82, 0.84, 0.92), Vector3(1, 2, 1), 0.78)
 			pil.position = Vector3(sgn * 2.05, 1.9, 0)
 			add_child(pil)
+		var lintel := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(5.0, 0.62, 0.82)
+		lintel.mesh = lm
+		lintel.material_override = TextureFactory.get_material("stone", Color(0.86, 0.88, 0.96), Vector3(2.5, 0.6, 0.8), 0.74)
+		lintel.position = Vector3(0, 3.92, 0)
+		add_child(lintel)
 
 		_ring = MeshInstance3D.new()
 		var tm := TorusMesh.new()
@@ -715,10 +722,10 @@ class WorldPortal extends Area3D:
 
 		_label3d = Label3D.new()
 		_label3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_label3d.font_size = 40
+		_label3d.font_size = 52
 		_label3d.modulate = Color(1.0, 0.96, 0.80)
-		_label3d.outline_size = 10
-		_label3d.position = Vector3(0, 4.4, 0)
+		_label3d.outline_size = 12
+		_label3d.position = Vector3(0, 4.82, 0)
 		add_child(_label3d)
 
 		_refresh_label()
@@ -738,8 +745,9 @@ class WorldPortal extends Area3D:
 			_label3d.modulate = Color(0.75, 1.0, 0.85) if bool(chk["ok"]) else Color(1.0, 0.68, 0.56)
 
 	func _process(delta: float) -> void:
-		_ring.rotation.y += delta * 1.2
-		_swirl.rotation.y -= delta * 1.8
+		# Rotate strictly around each mesh's local hole axis so portal never flips sideways!
+		_ring.rotate_object_local(Vector3.UP, delta * 1.2)
+		_swirl.rotate_object_local(Vector3.UP, -delta * 1.8)
 
 	func _on_enter(body: Node3D) -> void:
 		if not (body is BrambleController):

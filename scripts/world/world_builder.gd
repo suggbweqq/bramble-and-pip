@@ -187,20 +187,40 @@ static func _add_boulder(root: Node3D, pos: Vector3, rad: float, tex: String = "
 
 static func _add_flowers(root: Node3D, center: Vector3, count: int, spread: float) -> void:
 	var cols := [Color(1.0, 0.42, 0.56), Color(1.0, 0.88, 0.24), Color(0.76, 0.52, 1.0), Color(0.45, 0.88, 1.0)]
+	var stem_m := StandardMaterial3D.new()
+	stem_m.albedo_color = Color(0.24, 0.66, 0.28)
+	var center_m := StandardMaterial3D.new()
+	center_m.albedo_color = Color(1.0, 0.88, 0.24)
+	center_m.emission_enabled = true
+	center_m.emission = center_m.albedo_color
+	center_m.emission_energy_multiplier = 0.2
 	for i in range(count):
 		var a := float(i) * 2.399
 		var r := sqrt(float(i + 1) / float(count)) * spread
-		var fl := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.24; sm.height = 0.24
-		fl.mesh = sm
+		var fl := Node3D.new()
+		fl.position = center + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		var stem := MeshInstance3D.new()
+		var stm := CylinderMesh.new()
+		stm.top_radius = 0.03; stm.bottom_radius = 0.04; stm.height = 0.30
+		stem.mesh = stm; stem.material_override = stem_m; stem.position = Vector3(0, 0.15, 0)
+		fl.add_child(stem)
 		var fm := StandardMaterial3D.new()
 		fm.albedo_color = cols[i % cols.size()]
 		fm.emission_enabled = true
 		fm.emission = fm.albedo_color
-		fm.emission_energy_multiplier = 0.25
-		fl.material_override = fm
-		fl.position = center + Vector3(cos(a) * r, 0.16, sin(a) * r)
+		fm.emission_energy_multiplier = 0.22
+		var pm := SphereMesh.new()
+		pm.radius = 0.11; pm.height = 0.12
+		for pi in range(4):
+			var pa := float(pi) * PI * 0.5
+			var pet := MeshInstance3D.new()
+			pet.mesh = pm; pet.material_override = fm
+			pet.position = Vector3(cos(pa) * 0.11, 0.31, sin(pa) * 0.11)
+			fl.add_child(pet)
+		var dot := MeshInstance3D.new()
+		var dm := SphereMesh.new(); dm.radius = 0.08; dm.height = 0.10
+		dot.mesh = dm; dot.material_override = center_m; dot.position = Vector3(0, 0.33, 0)
+		fl.add_child(dot)
 		root.add_child(fl)
 
 
@@ -413,8 +433,9 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 	# Bounce mushroom secret route!
 	_add_bounce_mushroom(root, Vector3(-18, 0.0, 6), 19.0)
 	_add_box(root, Vector3(-18, 7.6, -4), Vector3(6.0, 0.9, 6.0), "grass")
-	# Stone bridge to Spire gate
+	# Stone bridge to Spire gate + smooth transition ramp from Meadow Ridge (4.8m -> 6.2m)
 	_add_box(root, Vector3(0, 5.6, -15), Vector3(9.0, 1.2, 12.0), "stone")
+	_add_box(root, Vector3(0, 5.38, -7.8), Vector3(5.6, 0.5, 3.6), "stone", Color(0.96, 0.94, 0.88), Vector3(24.0, 0, 0))
 	_add_box(root, Vector3(-14, 1.5, -6), Vector3(7.2, 3.0, 7.2), "moss")
 	# Real deep swimming & diving pond (surface y=-0.1, sand bed top y=-2.4, depth 2.3m!) + waterfall!
 	_add_box(root, Vector3(14, -2.9, 13.5), Vector3(12.8, 1.0, 11.8), "sand")
@@ -429,7 +450,7 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 	_add_boulder(root, Vector3(-16, 0.0, 15), 1.4)
 	_add_boulder(root, Vector3(21, 0.0, 12), 1.6)
 
-	_add_npc(root, result, "dugger_meadow", "Dugger", Vector3(-3.5, 0.0, 12.5), Color(0.68, 0.54, 0.36), "dialogue", "", npc_cb)
+	_add_npc(root, result, "dugger_meadow", "Dugger", Vector3(-5.2, 0.0, 12.5), Color(0.68, 0.54, 0.36), "dialogue", "", npc_cb)
 
 	# Collectibles (3 Star Shards, 15 Sun Chimes, 1 Hollow Berry + secret cache!)
 	CollectibleItem.spawn(root, "shard", "clover_valley", "s_ridge", Vector3(0, 6.2, -4), "Meadow Ridge Shard!")

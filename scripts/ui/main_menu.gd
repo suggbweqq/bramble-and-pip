@@ -78,11 +78,10 @@ func _build_showcase() -> void:
 	WorldEntities.AmbientFX.create(self, "pollen", 10.0)
 
 	var cam := Camera3D.new()
-	cam.position = Vector3(-1.4, 2.5, 8.2)
-	cam.look_at(Vector3(0.0, 1.3, 0.0), Vector3.UP)
 	cam.fov = 56.0
 	cam.current = true
 	add_child(cam)
+	cam.look_at_from_position(Vector3(-1.4, 2.5, 8.2), Vector3(0.0, 1.3, 0.0), Vector3.UP)
 
 
 func _build_ui() -> void:
@@ -187,7 +186,7 @@ func _build_ui() -> void:
 	vb.add_child(row)
 
 	var ver := Label.new()
-	ver.text = "8 3D Worlds  •  Mobile Edition  •  v2.5.1"
+	ver.text = "8 3D Worlds  •  Mobile Edition  •  v2.5.2"
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 12)
 	ver.add_theme_color_override("font_color", Color(0.66, 0.76, 0.90))

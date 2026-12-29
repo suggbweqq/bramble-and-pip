@@ -27,6 +27,7 @@ func _ready() -> void:
 	await _test_v24_geometry_and_bugfixes()
 	_test_v25_polish_and_fixes()
 	_test_v251_strict_audit_fixes()
+	_test_v252_live_browser_fixes()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -573,3 +574,47 @@ func _test_v251_strict_audit_fixes() -> void:
 	qo.cancel_quiz()
 	_assert(not qo.visible and qo._quiz_session > prev_s, "QuizOverlay.cancel_quiz() clears active session safely")
 	qo.free()
+
+
+func _test_v252_live_browser_fixes() -> void:
+	# 1. PatrolEnemy horns seated on head (y <= 0.65, NOT floating at 1.24!)
+	var eh := Node3D.new()
+	add_child(eh)
+	var pe := WorldEntities.PatrolEnemy.new()
+	eh.add_child(pe)
+	var max_horn_y := 0.0
+	var horn_count := 0
+	for child in pe._body_mesh.get_children():
+		if child is MeshInstance3D and (child as MeshInstance3D).mesh is CylinderMesh:
+			horn_count += 1
+			max_horn_y = maxf(max_horn_y, (child as MeshInstance3D).position.y)
+	_assert(horn_count == 2 and max_horn_y <= 0.65, "PatrolEnemy horns attached cleanly on head (count=%d max_y=%.2f)" % [horn_count, max_horn_y])
+	eh.free()
+
+	# 2. WorldPortal includes top stone arch lintel & rotates ring in-plane without flipping
+	var ph := Node3D.new()
+	add_child(ph)
+	var wp := WorldEntities.WorldPortal.new()
+	wp.target_zone = "whispering_spire"
+	ph.add_child(wp)
+	var start_normal := wp._ring.global_transform.basis.y
+	wp._process(0.5)
+	var after_normal := wp._ring.global_transform.basis.y
+	_assert(start_normal.distance_to(after_normal) < 0.01, "WorldPortal ring spins strictly in-plane (drift=%.4f)" % start_normal.distance_to(after_normal))
+	var has_lintel := false
+	for child in wp.get_children():
+		if child is MeshInstance3D and (child as MeshInstance3D).mesh is BoxMesh and child.position.y > 3.5:
+			has_lintel = true
+	_assert(has_lintel, "WorldPortal has sculpted stone arch lintel beam")
+	ph.free()
+
+	# 3. Clover Valley Dugger stands clear of stone ramp edge (x <= -4.8)
+	var cv := Node3D.new()
+	add_child(cv)
+	WorldBuilder.build_zone(cv, "clover_valley")
+	var dugger_ok := false
+	for child in cv.get_children():
+		if child is WorldEntities.NPCActor and (child as WorldEntities.NPCActor).npc_id == "dugger_meadow":
+			dugger_ok = (child.position.x <= -4.8)
+	_assert(dugger_ok, "Clover Valley Dugger stands cleanly clear of the stone ramp edge")
+	cv.free()
