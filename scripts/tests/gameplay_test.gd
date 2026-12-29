@@ -520,8 +520,9 @@ func _test_v251_strict_audit_fixes() -> void:
 	var step5 := Vector3(cos(5.0 * 0.62) * 11.4, 2.2 + 5.0 * 2.35 + 0.425, sin(5.0 * 0.62) * 11.4)
 	for c in sk.get_children():
 		if c is CollectibleItem and (c as CollectibleItem).item_id == "s_mid":
-			var horiz := Vector2(c.position.x - step5.x, c.position.z - step5.z).length()
-			var vert := c.position.y - step5.y
+			var it := c as CollectibleItem
+			var horiz := Vector2(it.position.x - step5.x, it.position.z - step5.z).length()
+			var vert: float = it.position.y - step5.y
 			s_mid_ok = (horiz <= 1.2 and vert >= 0.8 and vert <= 2.5)
 	_assert(s_mid_ok, "Skyroot Canopy s_mid perched directly above spiral step 5")
 	sk.free()
