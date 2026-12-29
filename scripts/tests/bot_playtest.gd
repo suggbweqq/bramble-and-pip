@@ -250,10 +250,11 @@ func _ready() -> void:
 	# Real aimed Seed Shot test against hovering Lady Vexa!
 	var hp_before_shot := boss.hp
 	var to_boss := boss.global_position - p.global_position
+	print("Boss shot check: player=", p.global_position, " boss=", boss.global_position, " beacon_active=", beacon.active)
 	p.facing_angle = atan2(to_boss.x, to_boss.z)
 	p.trigger_shoot()
 	await _step_frames(52)
-	_assert(boss.hp < hp_before_shot, "Real fired Seed Shot hits hovering Lady Vexa via rooftop aim-assist (hp %d -> %d)" % [hp_before_shot, boss.hp])
+	_assert(boss.hp < hp_before_shot, "Real fired Seed Shot hits hovering Lady Vexa right through inactive Beacon (hp %d -> %d)" % [hp_before_shot, boss.hp])
 	for i in range(9):
 		boss.on_seed_hit()
 	_assert(boss.phase == 3 and beacon.active, "Bot pushed Lady Vexa into Phase 3 & woke Beacon")

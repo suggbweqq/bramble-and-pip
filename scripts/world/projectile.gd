@@ -79,6 +79,10 @@ func _on_body_entered(body: Node3D) -> void:
 
 
 func _on_area_entered(area: Area3D) -> void:
-	if is_player_shot and area.has_method("on_seed_hit"):
+	if not is_player_shot:
+		return
+	if area is WorldEntities.GlimpBeacon and not (area as WorldEntities.GlimpBeacon).active:
+		return
+	if area.has_method("on_seed_hit"):
 		area.on_seed_hit()
 		queue_free()
