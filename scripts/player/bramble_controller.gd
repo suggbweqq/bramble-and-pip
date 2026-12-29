@@ -345,7 +345,8 @@ func _process_ground_air(delta: float, move_dir: Vector3, jump_just: bool, jump_
 		coyote_timer = COYOTE_TIME
 		can_flutter = true
 		is_fluttering = false
-		_skip_jump_cut = false
+		if velocity.y <= 0.5:
+			_skip_jump_cut = false
 		if is_slamming:
 			is_slamming = false
 			slam_ring_t = 1.0
