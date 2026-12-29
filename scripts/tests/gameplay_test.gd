@@ -219,12 +219,16 @@ func _test_v21_settings_camera_and_physics() -> void:
 	GameState.invert_y = false
 
 	# Verify OrbitCamera smooth exponential damping
+	var dummy := Node3D.new()
+	add_child(dummy)
 	var cam := OrbitCamera.new()
 	add_child(cam)
+	cam.attach_to(dummy)
 	cam.rotate_by(0.8, 0.1)
 	cam._physics_process(1.0 / 60.0)
-	_assert(absf(cam.yaw) > 0.01 and absf(cam.yaw) < absf(cam.target_yaw) + 0.05, "OrbitCamera smoothly damps toward target yaw")
+	_assert(absf(cam.yaw) > 0.01 and absf(cam.yaw) < absf(cam.target_yaw) + 0.05, "OrbitCamera smoothly damps toward target yaw (yaw=%.3f)" % cam.yaw)
 	cam.free()
+	dummy.free()
 
 	# Verify Roll-Jump momentum trick in BrambleController
 	var p := BrambleController.new()
