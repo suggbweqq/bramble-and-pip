@@ -270,14 +270,14 @@ func _physics_process(delta: float) -> void:
 		else:
 			GameState.emit_signal("toast_requested", "No Aegis Feathers left!", Color(1.0, 0.78, 0.28))
 
-	# Seed Shot
+	# Seed Shot (dead-flat straight shot at enemy/crate height!)
 	if shoot_just and shoot_cooldown <= 0.0 and not is_slamming and GameState.current_form == "normal":
 		if GameState.consume_seed_pod():
-			shoot_cooldown = 0.26
-			var shot_dir := Vector3(sin(facing_angle), 0.18, cos(facing_angle)).normalized()
+			shoot_cooldown = 0.24
+			var shot_dir := Vector3(sin(facing_angle), 0.0, cos(facing_angle)).normalized()
 			if input_2d.y > 0.75:
-				shot_dir = Vector3(-sin(facing_angle), 0.12, -cos(facing_angle)).normalized()
-			var origin := global_position + Vector3(0, 1.15, 0) + shot_dir * 0.65
+				shot_dir = Vector3(-sin(facing_angle), 0.0, -cos(facing_angle)).normalized()
+			var origin := global_position + Vector3(0, 0.80, 0) + shot_dir * 0.65
 			AudioManager.play_sfx("shoot", randf_range(0.95, 1.12))
 			emit_signal("shoot_requested", origin, shot_dir)
 		else:

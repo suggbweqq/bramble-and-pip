@@ -210,19 +210,42 @@ func _on_portal_activated(target_zone: String, spawn_name: String) -> void:
 
 
 func _on_player_shoot(origin: Vector3, dir: Vector3) -> void:
-	var aim_dir := dir
-	# Soft vertical lock-on assist against hovering Lady Vexa / Great Glimp Beacon
+	var aim_dir := Vector3(dir.x, 0.0, dir.z).normalized()
+	if aim_dir.length_squared() < 0.01:
+		aim_dir = Vector3.FORWARD
+
+	# Smart front-cone aim-assist: upward ONLY for hovering Lady Vexa on rooftop; flat/center otherwise!
 	if GameState.current_zone == "spire_rooftop":
-		var target_node: Node3D = null
+		var boss_target: Node3D = null
 		if _active_boss != null and not _active_boss.defeated and _active_boss.phase < 3:
-			target_node = _active_boss
+			boss_target = _active_boss
 		elif _active_beacon != null and _active_beacon.active:
-			target_node = _active_beacon
-		if target_node != null:
-			var aim_pt := target_node.global_position + Vector3(0, 1.8, 0)
-			var to_t := (aim_pt - origin)
-			if to_t.length() > 0.5 and to_t.normalized().dot(dir.normalized()) > 0.45:
-				aim_dir = to_t.normalized()
+			boss_target = _active_beacon
+		if boss_target != null:
+			var aim_pt := boss_target.global_position + Vector3(0, 1.8, 0)
+			var to_t := aim_pt - origin
+			if to_t.length() > 0.5 and to_t.length() <= 32.0:
+				var flat_t := Vector3(to_t.x, 0.0, to_t.z).normalized()
+				if flat_t.dot(aim_dir) > 0.35:
+					aim_dir = to_t.normalized()
+	else:
+		var best_dist := 22.0
+		var best_dir := aim_dir
+		for child in world_container.get_children():
+			if child is Node3D and child.has_method("on_seed_hit"):
+				if child is WorldEntities.SlamSwitch and (child as WorldEntities.SlamSwitch).activated:
+					continue
+				var t_pt := (child as Node3D).global_position + Vector3(0, 0.72, 0)
+				var to_c := t_pt - origin
+				var dist := to_c.length()
+				if dist < 0.6 or dist > best_dist:
+					continue
+				var flat_c := Vector3(to_c.x, 0.0, to_c.z).normalized()
+				if flat_c.dot(aim_dir) > 0.74:
+					best_dist = dist
+					best_dir = to_c.normalized()
+		aim_dir = best_dir
+
 	var p := GameProjectile.create(origin, aim_dir, true, 28.0)
 	world_container.add_child(p)
 

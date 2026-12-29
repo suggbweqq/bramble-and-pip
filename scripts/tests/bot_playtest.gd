@@ -75,15 +75,79 @@ func _ready() -> void:
 	_assert(GameState.get_total_chimes() > start_chimes, "Bot collected Sun Chimes while walking ramp (%d)" % GameState.get_total_chimes())
 	_assert(GameState.get_total_shards() >= 1, "Bot collected Clover Valley s_ridge Star Shard!")
 
-	# 3. Walk into swimming pond in Clover Valley and verify Swim + Air meter works
+	# 2.5. REAL SHOOTING TRAJECTORY TEST: fire dead-flat bullet with ZERO upward drift!
+	var open_shot_y := [0.0, 0.0]
+	var shot_capture := func(_o: Vector3, _d: Vector3):
+		open_shot_y[0] = _o.y
+		open_shot_y[1] = _d.y
+	p.shoot_requested.connect(shot_capture)
+	p.teleport_to(Vector3(-2, 0.5, 19), 0.0) # open south direction, no target in front
+	await _step_frames(3)
+	p.trigger_shoot()
+	await _step_frames(2)
+	_assert(absf(open_shot_y[1]) < 0.001, "Free-fire Seed Shot is dead-flat horizontal (dir.y=%.4f)" % open_shot_y[1])
+	p.shoot_requested.disconnect(shot_capture)
+
+	# 2.6. REAL ENEMY SHOOT TEST: fire actual projectiles to destroy a PatrolEnemy!
+	var enemy_node: WorldEntities.PatrolEnemy = null
+	var wc: Node3D = scene.get("world_container")
+	for c in wc.get_children():
+		if c is WorldEntities.PatrolEnemy:
+			enemy_node = c
+			break
+	if enemy_node != null:
+		var ep := enemy_node.global_position
+		p.teleport_to(ep + Vector3(0, 0.0, 4.5), PI) # face straight -Z toward enemy
+		await _step_frames(2)
+		p.trigger_shoot()
+		await _step_frames(20)
+		p.trigger_shoot()
+		await _step_frames(25)
+		_assert(not is_instance_valid(enemy_node) or enemy_node.hp <= 0, "Real fired Seed Shots actually hit and defeat ground PatrolEnemy!")
+
+	# 2.7. REAL CRATE SHOOT TEST: smash a BreakableCrate with real Seed Shot!
+	var crate_node: WorldEntities.BreakableCrate = null
+	for c in wc.get_children():
+		if c is WorldEntities.BreakableCrate:
+			crate_node = c
+			break
+	if crate_node != null:
+		var cp := crate_node.global_position
+		p.teleport_to(cp + Vector3(0, 0.0, 4.0), PI)
+		await _step_frames(2)
+		p.trigger_shoot()
+		await _step_frames(24)
+		_assert(not is_instance_valid(crate_node), "Real fired Seed Shot actually smashes BreakableCrate!")
+
+	# 2.8. REAL BOUNCE MUSHROOM TEST: bounce high off Clover Valley mushroom!
+	p.teleport_to(Vector3(-18.0, 0.5, 6.0), PI)
+	await _step_frames(18)
+	_assert(p.global_position.y >= 4.0, "BounceMushroom launches Bramble high (y=%.2f)" % p.global_position.y)
+
+	# 2.9. REAL SLAM SWITCH TEST: Ground Slam activates Clover Valley switch & spawns shard!
+	var sw_node: WorldEntities.SlamSwitch = null
+	for c in wc.get_children():
+		if c is WorldEntities.SlamSwitch:
+			sw_node = c
+			break
+	if sw_node != null:
+		p.teleport_to(sw_node.global_position + Vector3(0, 4.0, 0), PI)
+		await _step_frames(2)
+		p.trigger_slam_or_roll()
+		await _step_frames(30)
+		_assert(sw_node.activated, "Real mid-air Ground Slam activates Clover Valley SlamSwitch!")
+
+	# 3. Walk into swimming pond in Clover Valley and verify Swim + Dive + Air drain
 	p.teleport_to(Vector3(14, 0.2, 14), 0.0)
 	await _step_frames(15)
 	_assert(p.in_water, "Bot entered Clover Valley swimming pond")
 
-	# 4. Walk to Whispering Spire & actually climb the 2-tier Quiz Tower stairs!
-	GameState.request_zone_change("whispering_spire", "start")
+	# 3.5. REAL PORTAL WALK TEST: walk into Whispering Spire portal to switch zone!
+	p.teleport_to(Vector3(0, 6.6, -15.5), PI)
+	await _step_frames(4)
+	await _walk_toward(Vector3(0, 6.6, -19.5), 120, false, 0)
 	await _step_frames(12)
-	_assert(GameState.current_zone == "whispering_spire", "Bot loaded Whispering Spire Hub")
+	_assert(GameState.current_zone == "whispering_spire", "Walking into portal actually loads Whispering Spire Hub!")
 	p.teleport_to(Vector3(6.8, 0.4, 2.5), PI)
 	await _step_frames(5)
 	await _walk_toward(Vector3(6.8, 4.2, -9.8), 220, true, 0)
@@ -148,6 +212,13 @@ func _ready() -> void:
 	var boss: BossVexa = scene.get("_active_boss")
 	var beacon: WorldEntities.GlimpBeacon = scene.get("_active_beacon")
 	_assert(boss != null and beacon != null, "Lady Vexa and Great Glimp Beacon spawned in live battle")
+	# Real aimed Seed Shot test against hovering Lady Vexa!
+	var hp_before_shot := boss.hp
+	var to_boss := boss.global_position - p.global_position
+	p.facing_angle = atan2(to_boss.x, to_boss.z)
+	p.trigger_shoot()
+	await _step_frames(38)
+	_assert(boss.hp < hp_before_shot, "Real fired Seed Shot hits hovering Lady Vexa via rooftop aim-assist (hp %d -> %d)" % [hp_before_shot, boss.hp])
 	for i in range(9):
 		boss.on_seed_hit()
 	_assert(boss.phase == 3 and beacon.active, "Bot pushed Lady Vexa into Phase 3 & woke Beacon")

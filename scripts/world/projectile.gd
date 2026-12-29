@@ -9,12 +9,12 @@ var lifetime: float = 2.6
 var damage: int = 1
 
 
-static func create(origin: Vector3, dir: Vector3, player_shot: bool, speed: float = 24.0) -> GameProjectile:
+static func create(origin: Vector3, dir: Vector3, player_shot: bool, speed: float = 28.0) -> GameProjectile:
 	var p := GameProjectile.new()
 	p.is_player_shot = player_shot
 	p.velocity = dir.normalized() * speed
-	p.gravity_scale = 0.22 if player_shot else 0.0
-	p.lifetime = 2.4 if player_shot else 4.2
+	p.gravity_scale = 0.0
+	p.lifetime = 1.6 if player_shot else 4.0
 	p.position = origin
 	return p
 
@@ -27,7 +27,7 @@ func _ready() -> void:
 
 	var col := CollisionShape3D.new()
 	var sph := SphereShape3D.new()
-	sph.radius = 0.26 if is_player_shot else 0.42
+	sph.radius = 0.36 if is_player_shot else 0.42
 	col.shape = sph
 	add_child(col)
 
