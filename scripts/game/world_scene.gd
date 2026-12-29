@@ -235,9 +235,17 @@ func _on_player_shoot(origin: Vector3, dir: Vector3) -> void:
 		elif _active_beacon != null and _active_beacon.active:
 			boss_target = _active_beacon
 		if boss_target != null:
-			var aim_pt := boss_target.global_position + Vector3(0, 1.8, 0)
+			var aim_pt := boss_target.global_position + Vector3(0, 1.6, 0)
+			if boss_target is BossVexa:
+				var bv := boss_target as BossVexa
+				var dist_est := aim_pt.distance_to(origin)
+				var lead_t := minf(dist_est / 38.0, 0.75)
+				var omega := 0.52 if bv.phase == 1 else 0.78
+				var rad := 10.5 if bv.phase < 3 else 12.0
+				var future_t := bv.orbit_t + omega * lead_t
+				aim_pt = Vector3(cos(future_t) * rad, aim_pt.y, sin(future_t) * rad)
 			var to_t := aim_pt - origin
-			if to_t.length() > 0.5 and to_t.length() <= 32.0:
+			if to_t.length() > 0.5 and to_t.length() <= 34.0:
 				var flat_t := Vector3(to_t.x, 0.0, to_t.z).normalized()
 				if flat_t.dot(aim_dir) > 0.35:
 					aim_dir = to_t.normalized()

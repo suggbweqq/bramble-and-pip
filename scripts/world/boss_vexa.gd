@@ -30,9 +30,9 @@ func _ready() -> void:
 
 	var col := CollisionShape3D.new()
 	var sph := SphereShape3D.new()
-	sph.radius = 1.4
+	sph.radius = 1.85
 	col.shape = sph
-	col.position = Vector3(0, 1.4, 0)
+	col.position = Vector3(0, 1.55, 0)
 	add_child(col)
 
 	# Stylized Lady Vexa witch on broomstick
@@ -121,7 +121,7 @@ func start_battle() -> void:
 func _physics_process(delta: float) -> void:
 	if defeated or player == null:
 		return
-	orbit_t += delta * (0.72 if phase == 1 else 1.05 if phase == 2 else 0.58)
+	orbit_t += delta * (0.52 if phase == 1 else 0.78 if phase == 2 else 0.50)
 	var rad := 10.5 if phase < 3 else 12.0
 	var hover_y := 2.7 + sin(orbit_t * 2.2) * 0.85
 	if phase == 2 and fmod(orbit_t, 5.2) > 3.6:
