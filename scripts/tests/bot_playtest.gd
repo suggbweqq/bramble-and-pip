@@ -152,6 +152,20 @@ func _ready() -> void:
 	await _step_frames(32)
 	p.touch_slam_held = false
 	_assert(p.is_submerged and p.air_remaining < BrambleController.MAX_AIR, "Bot dove underwater by HOLDING touch SLAM (y=%.2f air=%.2f)" % [p.global_position.y, p.air_remaining])
+	_assert(GameState.collected_hollows.has("clover_valley:h1"), "Bot collected underwater Clover Valley Hollow Berry (h1) while diving!")
+
+	# 3.1. Walk all 6 Clover Valley yard_0..5 chimes (previously yard_3..5 were buried inside ridge!)
+	var chimes_before_yard := GameState.get_total_chimes()
+	p.teleport_to(Vector3(-10.0, 0.5, 11.2), PI)
+	await _step_frames(4)
+	await _walk_toward(Vector3(-10.0, 0.5, -1.2), 200, true, 0)
+	_assert(GameState.get_total_chimes() - chimes_before_yard >= 6, "Bot collected all 6 Clover Valley yard chimes (%d)" % (GameState.get_total_chimes() - chimes_before_yard))
+
+	# 3.15. Walk smoothly from Meadow Ridge (4.8m) up bridge ramp to Stone Bridge (6.2m)!
+	p.teleport_to(Vector3(0.0, 5.0, -4.5), PI)
+	await _step_frames(4)
+	await _walk_toward(Vector3(0.0, 6.2, -11.5), 160, true, 0)
+	_assert(p.global_position.y >= 5.9, "Bot seamlessly walked Meadow Ridge -> Stone Bridge transition ramp (y=%.2f)" % p.global_position.y)
 
 	# 3.2. Pause -> Settings -> Close returns to Pause (does NOT directly resume gameplay!)
 	var pause_ui: PauseOverlay = scene.get("pause_ui")
@@ -198,17 +212,47 @@ func _ready() -> void:
 	p.teleport_to(Vector3(0.0, -2.5, -13.5), PI)
 	await _step_frames(12)
 	_assert(GameState.get_total_shards() > before_deep, "Bot collected Sunlit Cove s_deep underwater shard in open lagoon!")
+	# 5.6. Swim through open lagoon_0..5 chimes in Sunlit Cove
+	var cove_chimes_before := GameState.get_total_chimes()
+	p.teleport_to(Vector3(-8.8, 0.8, -14.0), PI * 0.5)
+	await _step_frames(4)
+	await _walk_toward(Vector3(2.8, 0.8, -14.0), 220, false, 0)
+	_assert(GameState.get_total_chimes() - cove_chimes_before >= 5, "Bot collected open Sunlit Cove lagoon chimes (%d)" % (GameState.get_total_chimes() - cove_chimes_before))
+	# 5.7. Collect Sunlit Cove east_0..5 chimes along raft approach to lighthouse
+	var east_chimes_before := GameState.get_total_chimes()
+	for ci in range(6):
+		p.teleport_to(Vector3(4.0 + ci * 1.6, 2.2 + ci * 0.48, 2.0 - ci * 1.8), PI)
+		await _step_frames(3)
+	_assert(GameState.get_total_chimes() - east_chimes_before >= 6, "All 6 Sunlit Cove east chimes unobstructed & collectable (%d)" % (GameState.get_total_chimes() - east_chimes_before))
 
 	# 6. Mossfang Marsh: physically walk up the rebuilt Ruin Tower ramp!
 	GameState.request_zone_change("mossfang_marsh", "start")
 	await _step_frames(12)
+	# 6.1. Collect both marsh Mystic Coins -> shift into Moss Beetle via Thornwick -> verify toxic swamp immunity!
+	GameState.collect_coin("mossfang_marsh", "c1")
+	GameState.collect_coin("mossfang_marsh", "c2")
+	scene.call("_on_npc_talk", "thornwick_marsh", "thornwick_beetle")
+	await _step_frames(4)
+	_assert(GameState.current_form == "beetle", "Thornwick shifts Bramble into Moss Beetle with 2 Mystic Coins")
+	var hp_beetle := GameState.health
+	p.in_toxic = true
+	await _step_frames(10)
+	p.in_toxic = false
+	_assert(GameState.health == hp_beetle, "Moss Beetle is immune to Mossfang Marsh toxic mire")
+	GameState.set_form("normal")
+	# Dismiss Thornwick dialogue so player can walk ruin ramp
+	var tguard := 0
+	while GameState.active_dialogue and tguard < 8:
+		dlg.next_btn.emit_signal("pressed")
+		await get_tree().process_frame
+		tguard += 1
 	p.teleport_to(Vector3(0.0, 1.8, -11.5), PI)
 	await _step_frames(5)
 	await _walk_toward(Vector3(0.0, 6.2, -25.5), 260, true, 0)
 	print("Mossfang Marsh ruin top pos=", p.global_position)
 	_assert(p.global_position.y >= 5.6, "Bot physically walked up Mossfang Marsh ruin ramp (y=%.2f)" % p.global_position.y)
 
-	# 7. Frostbell Peak: physically walk up the rebuilt Summit ramp!
+	# 7. Frostbell Peak: physically walk up the rebuilt Summit ramp + Snowman collision & s_hat!
 	GameState.request_zone_change("frostbell_peak", "start")
 	await _step_frames(12)
 	p.teleport_to(Vector3(10.0, 0.5, -1.8), PI)
@@ -216,6 +260,30 @@ func _ready() -> void:
 	await _walk_toward(Vector3(10.0, 6.2, -17.5), 260, true, 0)
 	print("Frostbell Peak summit pos=", p.global_position)
 	_assert(p.global_position.y >= 5.6, "Bot physically walked up Frostbell Peak summit ramp (y=%.2f)" % p.global_position.y)
+	# Walk straight into Giant Snowman base (center 0,0,-4, r=4.6) -> must stop outside sphere collider!
+	p.teleport_to(Vector3(0.0, 0.5, 4.5), PI)
+	await _step_frames(4)
+	await _walk_toward(Vector3(0.0, 0.5, -4.0), 120, false, 0)
+	var d_snowman := Vector2(p.global_position.x, p.global_position.z + 4.0).length()
+	_assert(d_snowman >= 3.8, "Frostbell Giant Snowman sphere collider solidly blocks player (dist=%.2f)" % d_snowman)
+	# Collect s_hat shard atop Giant Snowman's hat!
+	var before_hat := GameState.get_total_shards()
+	p.teleport_to(Vector3(0.0, 15.6, -4.0), PI)
+	await _step_frames(12)
+	_assert(GameState.get_total_shards() > before_hat, "Bot collected Frostbell Peak s_hat shard atop Snowman hat!")
+
+	# 7.5. Skyroot Canopy: stand on spiral step 5, grab s_mid, verify elevator & s_crown!
+	GameState.request_zone_change("skyroot_canopy", "start")
+	await _step_frames(12)
+	var step5_pos := Vector3(cos(5.0 * 0.62) * 11.4, 2.2 + 5.0 * 2.35 + 0.55, sin(5.0 * 0.62) * 11.4)
+	var before_mid := GameState.get_total_shards()
+	p.teleport_to(step5_pos, PI)
+	await _step_frames(16)
+	_assert(p.global_position.y >= step5_pos.y - 0.8 and GameState.get_total_shards() > before_mid, "Bot stands solidly on Skyroot spiral step 5 & collects s_mid (y=%.2f)" % p.global_position.y)
+	var before_crown := GameState.get_total_shards()
+	p.teleport_to(Vector3(0.0, 27.6, 0.0), PI)
+	await _step_frames(14)
+	_assert(GameState.get_total_shards() > before_crown, "Bot collects Skyroot Canopy s_crown shard on canopy top!")
 
 	# 8. Quiz Tower: test stale-timer race fix (warp out immediately before 0.35s!)
 	GameState.request_zone_change("quiz_tower", "start")
