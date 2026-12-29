@@ -151,9 +151,15 @@ static func _add_cyl(root: Node3D, pos: Vector3, r_top: float, r_bot: float, h: 
 static func _add_cliff_ring(root: Node3D, center: Vector3, radius: float, height: float, count: int, tex: String = "cliff", tint: Color = Color.WHITE) -> void:
 	for i in range(count):
 		var ang := float(i) * TAU / float(count)
-		var w := 4.5 + sin(float(i) * 2.3) * 1.4
-		var h := height + cos(float(i) * 1.7) * 2.2
-		_add_box(root, center + Vector3(cos(ang) * radius, h * 0.4, sin(ang) * radius), Vector3(w, h, 3.6), tex, tint, Vector3(0, -rad_to_deg(ang), 0), 0.92)
+		var r_bot := 6.6 + sin(float(i) * 2.1) * 1.4
+		var r_top := 2.6 + cos(float(i) * 1.9) * 0.8
+		var h := maxf(4.6, height * 0.72 + cos(float(i) * 1.7) * 1.6)
+		var pos := center + Vector3(cos(ang) * radius, h * 0.36, sin(ang) * radius)
+		_add_cyl(root, pos, r_top, r_bot, h, tex, tint, 0.92)
+		# Soft rounded shoulder mound beside each cliff hill for natural low-poly silhouette
+		var sh_ang := ang + 0.24
+		var sh_h := h * 0.56
+		_add_cyl(root, center + Vector3(cos(sh_ang) * (radius - 1.4), sh_h * 0.32, sin(sh_ang) * (radius - 1.4)), r_top * 0.9, r_bot * 0.78, sh_h, tex, tint.darkened(0.08), 0.94)
 
 
 static func _add_boulder(root: Node3D, pos: Vector3, rad: float, tex: String = "cliff", tint: Color = Color.WHITE) -> void:
@@ -353,13 +359,14 @@ static func _add_crate(root: Node3D, pos: Vector3, reward: String, zone_id: Stri
 	root.add_child(c)
 
 
-static func _add_switch(root: Node3D, pos: Vector3, zone_id: String, shard_id: String, shard_pos: Vector3, label: String) -> void:
+static func _add_switch(root: Node3D, pos: Vector3, zone_id: String, shard_id: String, shard_pos: Vector3, label: String, hint_text: String = "★ Star Shard spawned nearby!") -> void:
 	var s := WorldEntities.SlamSwitch.new()
 	s.position = pos
 	s.zone_id = zone_id
 	s.shard_id = shard_id
 	s.target_shard_pos = shard_pos
 	s.shard_label = label
+	s.hint_text = hint_text
 	root.add_child(s)
 
 
@@ -374,7 +381,11 @@ static func _add_flight_pad(root: Node3D, pos: Vector3) -> void:
 # -------------------------------------------------------------------------
 static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.5, 16)
-	_add_cyl(root, Vector3(0, -1, 0), 33, 37, 2.0, "grass")
+	# 4 meadow slabs framing a REAL deep swimming pond opening at x: 8..20, z: 8..19
+	_add_box(root, Vector3(-12, -1, 0), Vector3(40, 2.0, 64), "grass")
+	_add_box(root, Vector3(20, -1, -12), Vector3(24, 2.0, 40), "grass")
+	_add_box(root, Vector3(26, -1, 13.5), Vector3(12, 2.0, 11), "grass")
+	_add_box(root, Vector3(20, -1, 25.5), Vector3(24, 2.0, 13), "grass")
 	_add_cliff_ring(root, Vector3(0, -1.5, -6), 34, 10.5, 9, "cliff")
 	# Bramble's cozy cottage + lantern path
 	_add_box(root, Vector3(-11, 2.4, 14), Vector3(6.4, 4.8, 5.8), "wood", Color(1.0, 0.92, 0.80))
@@ -393,16 +404,16 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 	# Stone bridge to Spire gate
 	_add_box(root, Vector3(0, 5.6, -15), Vector3(9.0, 1.2, 12.0), "stone")
 	_add_box(root, Vector3(-14, 1.5, -6), Vector3(7.2, 3.0, 7.2), "moss")
-	# Swimming pond + cascading waterfall!
-	_add_box(root, Vector3(14, -2.1, 14), Vector3(12, 1.0, 10), "sand")
-	_add_water(root, Vector3(14, -0.8, 14), Vector3(12, 2.0, 10), Color(0.28, 0.80, 1.0))
-	_add_box(root, Vector3(14, 4.2, 20.5), Vector3(7.0, 8.8, 4.0), "cliff")
-	_add_waterfall(root, Vector3(14, 0.0, 18.4), 4.2, 8.5, 0.0)
+	# Real deep swimming & diving pond (surface y=-0.1, sand bed top y=-2.4, depth 2.3m!) + waterfall!
+	_add_box(root, Vector3(14, -2.9, 13.5), Vector3(12.8, 1.0, 11.8), "sand")
+	_add_water(root, Vector3(14, -1.3, 13.5), Vector3(12.0, 2.4, 11.0), Color(0.28, 0.80, 1.0))
+	_add_box(root, Vector3(14, 4.2, 21.3), Vector3(7.4, 8.8, 4.0), "cliff")
+	_add_waterfall(root, Vector3(14, -0.1, 19.2), 4.2, 8.6, 0.0)
 
 	# Trees, flowers & boulders
 	for tp in [Vector3(-19,0,4), Vector3(-21,0,-12), Vector3(23,0,4), Vector3(20,0,-15), Vector3(-12,0,22), Vector3(9,0,22)]:
 		_add_tree(root, tp, "bark", Color(0.85, 1.0, 0.82), randf_range(4.0, 5.4))
-	_add_flowers(root, Vector3(0, 0.0, 14), 18, 10.0)
+	_add_flowers(root, Vector3(-3.5, 0.0, 14), 18, 8.5)
 	_add_boulder(root, Vector3(-16, 0.0, 15), 1.4)
 	_add_boulder(root, Vector3(21, 0.0, 12), 1.6)
 
@@ -411,11 +422,11 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 	# Collectibles (3 Star Shards, 15 Sun Chimes, 1 Hollow Berry + secret cache!)
 	CollectibleItem.spawn(root, "shard", "clover_valley", "s_ridge", Vector3(0, 6.2, -4), "Meadow Ridge Shard!")
 	CollectibleItem.spawn(root, "shard", "clover_valley", "s_hops", Vector3(11, 7.8, -9), "Hopping Hill Shard!")
-	_add_switch(root, Vector3(-14, 3.0, -6), "clover_valley", "s_switch", Vector3(-2.2, 7.6, -15.0), "Ground Slam Shard!")
+	_add_switch(root, Vector3(-14, 3.0, -6), "clover_valley", "s_switch", Vector3(-2.2, 7.6, -15.0), "Ground Slam Shard!", "Shard appeared on the stone bridge!")
 	_add_chime_line(root, "clover_valley", Vector3(0, 1.6, 11), Vector3(0, 1.0, -2.4), 5, "ramp")
 	_add_chime_line(root, "clover_valley", Vector3(13, 3.6, 6), Vector3(2.0, 1.1, -3.5), 4, "hops")
 	_add_chime_line(root, "clover_valley", Vector3(-11, 1.4, 8), Vector3(2.2, 0.0, -2.5), 6, "yard")
-	CollectibleItem.spawn(root, "hollow", "clover_valley", "h1", Vector3(14, 0.9, 14))
+	CollectibleItem.spawn(root, "hollow", "clover_valley", "h1", Vector3(14, -1.0, 13.5))
 	CollectibleItem.spawn(root, "aegis", "clover_valley", "a_secret", Vector3(-18, 9.2, -4))
 	CollectibleItem.spawn(root, "seeds", "clover_valley", "sd1", Vector3(-5, 1.1, 4))
 	CollectibleItem.spawn(root, "wind", "clover_valley", "w1", Vector3(6, 1.1, 8))
@@ -423,7 +434,7 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 
 	_add_enemy(root, Vector3(6, 0.2, 1), 3.6, 3.0)
 	_add_enemy(root, Vector3(-9, 0.2, -2), 3.2, 3.2)
-	_add_crate(root, Vector3(8, 0.0, 11), "seeds", "", "")
+	_add_crate(root, Vector3(6.6, 0.0, 11.5), "seeds", "", "")
 	_add_crate(root, Vector3(-7, 0.0, 14), "aegis", "", "")
 	_add_portal(root, result, Vector3(0, 6.2, -19), "whispering_spire", "start", Color(0.76, 0.42, 1.0), portal_cb, "Whispering Spire")
 
@@ -464,7 +475,7 @@ static func _build_whispering_spire(root: Node3D, result: Dictionary, portal_cb:
 	_add_portal(root, result, Vector3(0, 0.0, 25), "clover_valley", "start", Color(0.46, 0.92, 0.44), portal_cb, "Clover Valley")
 
 	CollectibleItem.spawn(root, "shard", "whispering_spire", "s_high", Vector3(18, 6.2, 6), "Spire Balcony Shard!")
-	_add_switch(root, Vector3(-8, 0.0, -16), "whispering_spire", "s_switch", Vector3(0, 1.9, 10), "Spire Switch Shard!")
+	_add_switch(root, Vector3(-8, 0.0, -16), "whispering_spire", "s_switch", Vector3(0, 1.9, 10), "Spire Switch Shard!", "Shard appeared in the center courtyard!")
 	_add_chime_line(root, "whispering_spire", Vector3(-10, 1.4, 8), Vector3(0, 0, -4.0), 5, "w")
 	_add_chime_line(root, "whispering_spire", Vector3(10, 1.4, 8), Vector3(0, 0, -4.0), 5, "e")
 	_add_chime_line(root, "whispering_spire", Vector3(0, 5.4, -10.5), Vector3(0, 1.2, -1.6), 5, "stairs")
@@ -507,7 +518,7 @@ static func _build_sunlit_cove(root: Node3D, result: Dictionary, portal_cb: Call
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_sky", Vector3(0, 15.0, -4), "Sky Cloud Shard!")
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_cove", Vector3(-16, 2.6, -12), "Pirate Isle Shard!")
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_deep", Vector3(0, -3.0, -10), "Sunken Treasure Shard!")
-	_add_switch(root, Vector3(0, 6.2, -24), "sunlit_cove", "s_switch", Vector3(0, 8.2, -24), "Cliff Switch Shard!")
+	_add_switch(root, Vector3(0, 6.2, -24), "sunlit_cove", "s_switch", Vector3(0, 8.2, -24), "Cliff Switch Shard!", "Shard appeared right on this cliff!")
 	var g_pos := [Vector3(9, 1.8, 12), Vector3(-14, 2.2, -6), Vector3(18, 4.6, -20), Vector3(0, 14.8, -1), Vector3(-4, 7.6, -24)]
 	for i in range(5):
 		CollectibleItem.spawn(root, "glimp", "sunlit_cove", "g%d" % i, g_pos[i], GLIMP_COLORS[i])
@@ -556,7 +567,7 @@ static func _build_mossfang_marsh(root: Node3D, result: Dictionary, portal_cb: C
 	CollectibleItem.spawn(root, "shard", "mossfang_marsh", "s_east", Vector3(16, 2.2, 6), "East Lily Shard!")
 	CollectibleItem.spawn(root, "shard", "mossfang_marsh", "s_center", Vector3(0, 2.2, -4), "Sunken Lily Shard!")
 	CollectibleItem.spawn(root, "shard", "mossfang_marsh", "s_ruin", Vector3(0, 7.8, -26), "Ruin Crown Shard!")
-	_add_switch(root, Vector3(0, 1.3, -16), "mossfang_marsh", "s_switch", Vector3(-6, 3.2, -16), "Swamp Switch Shard!")
+	_add_switch(root, Vector3(0, 1.3, -16), "mossfang_marsh", "s_switch", Vector3(-6, 3.2, -16), "Swamp Switch Shard!", "Shard appeared on the west stone bank!")
 	var g_pos := [Vector3(-8, 1.8, 8), Vector3(8, 1.8, 8), Vector3(-8, 1.9, -6), Vector3(8, 1.9, -6), Vector3(4, 7.6, -26)]
 	for i in range(5):
 		CollectibleItem.spawn(root, "glimp", "mossfang_marsh", "g%d" % i, g_pos[i], GLIMP_COLORS[i])
@@ -579,16 +590,25 @@ static func _build_frostbell_peak(root: Node3D, result: Dictionary, portal_cb: C
 	result["spawns"]["start"] = Vector3(0, 1.6, 20)
 	_add_cyl(root, Vector3(0, -1, 4), 31, 35, 2.0, "snow", Color(0.78, 0.84, 0.92))
 	_add_cliff_ring(root, Vector3(0, -1.0, -4), 33, 12.0, 9, "cliff", Color(0.84, 0.90, 0.98))
-	# Giant cheerful snowman landmark!
+	# Giant cheerful snowman landmark (with solid SphereShape3D colliders!)
 	var sm_pos := Vector3(0, 0.0, -4)
 	for info in [[0.0, 4.6], [5.8, 3.2], [9.8, 2.1]]:
+		var sb_s := StaticBody3D.new()
+		sb_s.collision_layer = 1
+		sb_s.collision_mask = 0
+		sb_s.position = sm_pos + Vector3(0, float(info[0]) + float(info[1]) * 0.75, 0)
+		var cs_s := CollisionShape3D.new()
+		var sshape := SphereShape3D.new()
+		sshape.radius = float(info[1])
+		cs_s.shape = sshape
+		sb_s.add_child(cs_s)
 		var sp := MeshInstance3D.new()
 		var smesh := SphereMesh.new()
-		smesh.radius = info[1]; smesh.height = info[1] * 2.0
+		smesh.radius = float(info[1]); smesh.height = float(info[1]) * 2.0
 		sp.mesh = smesh
 		sp.material_override = TextureFactory.get_material("snow", Color.WHITE, Vector3(2.2, 2.2, 2.2), 0.72)
-		sp.position = sm_pos + Vector3(0, info[0] + info[1] * 0.75, 0)
-		root.add_child(sp)
+		sb_s.add_child(sp)
+		root.add_child(sb_s)
 	var nose := MeshInstance3D.new()
 	var nm := CylinderMesh.new()
 	nm.top_radius = 0.08; nm.bottom_radius = 0.42; nm.height = 1.6
@@ -621,7 +641,7 @@ static func _build_frostbell_peak(root: Node3D, result: Dictionary, portal_cb: C
 	CollectibleItem.spawn(root, "shard", "frostbell_peak", "s_east", Vector3(13.6, 7.6, -12.0), "Sky Pad Ledge Shard!")
 	CollectibleItem.spawn(root, "shard", "frostbell_peak", "s_ridge", Vector3(0, 8.0, -22), "Summit Bell Shard!")
 	CollectibleItem.spawn(root, "shard", "frostbell_peak", "s_hat", Vector3(0, 16.5, -4), "Snowman Hat Shard!")
-	_add_switch(root, Vector3(6, 6.2, -22), "frostbell_peak", "s_switch", Vector3(-6, 8.0, -22), "Alpine Switch Shard!")
+	_add_switch(root, Vector3(6, 6.2, -22), "frostbell_peak", "s_switch", Vector3(-6, 8.0, -22), "Alpine Switch Shard!", "Shard appeared across the summit!")
 	var g_pos := [Vector3(-12, 1.8, 12), Vector3(12, 1.8, 12), Vector3(-16, 1.8, -4), Vector3(16, 1.8, 8), Vector3(0, 8.0, -26)]
 	for i in range(5):
 		CollectibleItem.spawn(root, "glimp", "frostbell_peak", "g%d" % i, g_pos[i], GLIMP_COLORS[i])
@@ -643,8 +663,8 @@ static func _build_frostbell_peak(root: Node3D, result: Dictionary, portal_cb: C
 static func _build_skyroot_canopy(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.6, 18)
 	_add_cyl(root, Vector3(0, -1, 0), 29, 33, 2.0, "grass", Color(0.86, 0.72, 0.42))
-	_add_cyl(root, Vector3(0, 12, 0), 6.2, 8.2, 26.0, "bark")
-	_add_cyl(root, Vector3(0, 26.5, 0), 16.5, 12.2, 5.2, "autumn")
+	_add_cyl(root, Vector3(0, 11.0, 0), 6.2, 8.2, 22.0, "bark")
+	_add_cyl(root, Vector3(0, 24.6, 0), 16.5, 12.2, 4.0, "autumn")
 	_add_waterfall(root, Vector3(0, 0.0, 7.6), 3.2, 14.0, 0.0, Color(1.0, 0.82, 0.42))
 	var step_count := 10
 	for i in range(step_count):
@@ -657,7 +677,8 @@ static func _build_skyroot_canopy(root: Node3D, result: Dictionary, portal_cb: C
 	_add_box(root, Vector3(-16, 10, -10), Vector3(7.2, 1.0, 7.2), "autumn")
 	_add_box(root, Vector3(16, 14, -10), Vector3(7.2, 1.0, 7.2), "autumn")
 	_add_bounce_mushroom(root, Vector3(-12, 0.0, -4), 21.0, Color(1.0, 0.56, 0.16))
-	_add_moving_platform(root, Vector3(16, 14.0, -4), Vector3(9, 22.0, -2), 0.72, Vector3(5.0, 0.8, 5.0), "autumn")
+	# Upper moving elevator rises all the way to canopy crown (y=26.8m >= 26.6m top!) without Wind Feathers
+	_add_moving_platform(root, Vector3(16.0, 14.0, -4.0), Vector3(17.6, 26.8, -6.0), 0.68, Vector3(5.2, 0.85, 5.2), "autumn")
 
 	_add_flight_pad(root, Vector3(0, 0.0, 13))
 	_add_npc(root, result, "thornwick_canopy", "Thornwick", Vector3(-6, 0.0, 15), Color(0.56, 0.28, 0.88), "thornwick_cloud", "", npc_cb)
@@ -665,20 +686,20 @@ static func _build_skyroot_canopy(root: Node3D, result: Dictionary, portal_cb: C
 
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_west", Vector3(-16, 12.2, -10), "Amber Branch Shard!")
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_east", Vector3(16, 16.2, -10), "Sunleaf Shard!")
-	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_crown", Vector3(0, 30.8, 0), "Skyroot Crown Shard!")
+	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_crown", Vector3(0, 28.4, 0), "Skyroot Crown Shard!")
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_mid", Vector3(11.4, 13.8, 0), "Spiral Perch Shard!")
-	_add_switch(root, Vector3(10, 0.0, 12), "skyroot_canopy", "s_switch", Vector3(-10, 2.4, 12), "Root Switch Shard!")
-	var g_pos := [Vector3(-12, 1.8, 8), Vector3(12, 1.8, 8), Vector3(-16, 12.0, -10), Vector3(16, 16.0, -10), Vector3(6, 30.6, 0)]
+	_add_switch(root, Vector3(10, 0.0, 12), "skyroot_canopy", "s_switch", Vector3(-10, 2.4, 12), "Root Switch Shard!", "Shard appeared near the west roots!")
+	var g_pos := [Vector3(-12, 1.8, 8), Vector3(12, 1.8, 8), Vector3(-16, 12.0, -10), Vector3(16, 16.0, -10), Vector3(6, 28.2, 0)]
 	for i in range(5):
 		CollectibleItem.spawn(root, "glimp", "skyroot_canopy", "g%d" % i, g_pos[i], GLIMP_COLORS[i])
 	_add_chime_line(root, "skyroot_canopy", Vector3(-10, 1.5, 16), Vector3(4.0, 0, 0), 5, "base")
 	_add_chime_line(root, "skyroot_canopy", Vector3(-16, 11.8, -12), Vector3(0, 0, 2.0), 5, "wb")
 	_add_chime_line(root, "skyroot_canopy", Vector3(16, 15.8, -12), Vector3(0, 0, 2.0), 5, "eb")
-	_add_chime_line(root, "skyroot_canopy", Vector3(-6, 30.4, 0), Vector3(3.0, 0, 0), 5, "cr")
+	_add_chime_line(root, "skyroot_canopy", Vector3(-6, 28.0, 0), Vector3(3.0, 0, 0), 5, "cr")
 	_add_chime_line(root, "skyroot_canopy", Vector3(-6, 1.5, -14), Vector3(3.0, 0, 0), 5, "bk")
 	CollectibleItem.spawn(root, "coin", "skyroot_canopy", "c1", Vector3(6, 1.5, 16))
 	CollectibleItem.spawn(root, "coin", "skyroot_canopy", "c2", Vector3(-8, 1.5, 10))
-	CollectibleItem.spawn(root, "hollow", "skyroot_canopy", "h1", Vector3(0, 30.8, 8))
+	CollectibleItem.spawn(root, "hollow", "skyroot_canopy", "h1", Vector3(0, 28.4, 8))
 	CollectibleItem.spawn(root, "wind", "skyroot_canopy", "w1", Vector3(3, 1.4, 13))
 	_add_enemy(root, Vector3(0, 0.2, -16), 5.0, 4.0)
 

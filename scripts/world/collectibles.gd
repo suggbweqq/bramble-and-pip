@@ -122,21 +122,37 @@ func _build_visual() -> void:
 			s_mesh.material_override = _mat(Color(0.45, 0.86, 1.0), 0.85)
 			add_child(s_mesh)
 		"wind":
-			var w_mesh := MeshInstance3D.new()
-			var wb := BoxMesh.new()
-			wb.size = Vector3(0.26, 0.72, 0.08)
-			w_mesh.mesh = wb
-			w_mesh.rotation_degrees = Vector3(0, 0, 22)
-			w_mesh.material_override = _mat(Color(0.95, 0.36, 0.28), 1.0)
-			add_child(w_mesh)
+			var w_root := Node3D.new()
+			var quill := MeshInstance3D.new()
+			var qm := CylinderMesh.new(); qm.top_radius = 0.03; qm.bottom_radius = 0.045; qm.height = 0.96
+			quill.mesh = qm; quill.material_override = _mat(Color(1.0, 0.96, 0.88), 0.35)
+			w_root.add_child(quill)
+			var vane_m := _mat(Color(1.0, 0.36, 0.24), 1.1)
+			for i in range(3):
+				var v := MeshInstance3D.new()
+				var vs := SphereMesh.new(); vs.radius = 0.24 - i * 0.04; vs.height = 0.42
+				v.mesh = vs; v.scale = Vector3(1.15, 1.0, 0.26)
+				v.position = Vector3(0.06, -0.10 + i * 0.22, 0)
+				v.material_override = vane_m
+				w_root.add_child(v)
+			w_root.rotation_degrees = Vector3(0, 0, -24)
+			add_child(w_root)
 		"aegis":
-			var a_mesh := MeshInstance3D.new()
-			var ab := BoxMesh.new()
-			ab.size = Vector3(0.28, 0.74, 0.10)
-			a_mesh.mesh = ab
-			a_mesh.rotation_degrees = Vector3(0, 0, -22)
-			a_mesh.material_override = _mat(Color(1.0, 0.84, 0.18), 1.35)
-			add_child(a_mesh)
+			var a_root := Node3D.new()
+			var quill := MeshInstance3D.new()
+			var qm := CylinderMesh.new(); qm.top_radius = 0.035; qm.bottom_radius = 0.05; qm.height = 1.02
+			quill.mesh = qm; quill.material_override = _mat(Color(1.0, 0.98, 0.90), 0.65)
+			a_root.add_child(quill)
+			var gold_m := _mat(Color(1.0, 0.84, 0.16), 1.45)
+			for i in range(3):
+				var v := MeshInstance3D.new()
+				var vs := SphereMesh.new(); vs.radius = 0.26 - i * 0.045; vs.height = 0.44
+				v.mesh = vs; v.scale = Vector3(1.22, 1.0, 0.28)
+				v.position = Vector3(-0.06, -0.12 + i * 0.23, 0)
+				v.material_override = gold_m
+				a_root.add_child(v)
+			a_root.rotation_degrees = Vector3(0, 0, 22)
+			add_child(a_root)
 		"coin":
 			var c_mesh := MeshInstance3D.new()
 			var cc := CylinderMesh.new()

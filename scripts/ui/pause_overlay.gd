@@ -74,12 +74,14 @@ func _ready() -> void:
 	music_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	music_btn.pressed.connect(func():
 		AudioManager.set_music_enabled(not AudioManager.music_enabled)
+		GameState.save_game()
 		music_btn.text = "MUSIC: " + ("ON" if AudioManager.music_enabled else "OFF")
 	)
 	sfx_btn = _btn("SFX: ON")
 	sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sfx_btn.pressed.connect(func():
 		AudioManager.set_sfx_enabled(not AudioManager.sfx_enabled)
+		GameState.save_game()
 		sfx_btn.text = "SFX: " + ("ON" if AudioManager.sfx_enabled else "OFF")
 	)
 	toggles.add_child(music_btn)
@@ -134,3 +136,16 @@ func open_pause() -> void:
 func close_pause() -> void:
 	visible = false
 	GameState.active_overlay = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible:
+		close_pause()
+		emit_signal("resumed")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_pause()
+		emit_signal("resumed")

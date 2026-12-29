@@ -206,6 +206,22 @@ func open_settings() -> void:
 	visible = true
 
 
+func close_settings() -> void:
+	visible = false
+	emit_signal("closed")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible:
+		close_settings()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_settings()
+
+
 func refresh() -> void:
 	for k in _gfx_btns.keys():
 		var b: Button = _gfx_btns[k]

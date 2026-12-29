@@ -18,6 +18,7 @@ var _active_beacon: WorldEntities.GlimpBeacon = null
 var _victory_layer: CanvasLayer = null
 var _zone_load_token: int = 0
 var _boss_refill_timer: float = 0.0
+var _settings_from_pause: bool = false
 
 
 func _ready() -> void:
@@ -63,9 +64,17 @@ func _ready() -> void:
 	add_child(settings_ui)
 	settings_ui.closed.connect(func():
 		GameState.apply_graphics_to_root(self)
-		GameState.active_overlay = false
+		if _settings_from_pause:
+			_settings_from_pause = false
+			pause_ui.open_pause()
+		else:
+			GameState.active_overlay = false
 	)
-	pause_ui.settings_requested.connect(func(): settings_ui.open_settings())
+	pause_ui.settings_requested.connect(func():
+		_settings_from_pause = true
+		pause_ui.visible = false
+		settings_ui.open_settings()
+	)
 	pause_ui.warp_hub_requested.connect(func(): _load_zone("whispering_spire", "start"))
 	pause_ui.quit_to_menu.connect(func():
 		GameState.is_timer_running = false

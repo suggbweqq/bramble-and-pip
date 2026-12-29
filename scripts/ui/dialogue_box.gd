@@ -43,8 +43,9 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_END
 	next_btn = Button.new()
 	next_btn.text = "NEXT ▸"
-	next_btn.custom_minimum_size = Vector2(130, 44)
-	next_btn.add_theme_font_size_override("font_size", 18)
+	next_btn.custom_minimum_size = Vector2(164, 52)
+	next_btn.add_theme_font_size_override("font_size", 19)
+	UIStyle.style_button(next_btn, UIStyle.EMERALD, Color(0.65, 1.0, 0.78), 14, 6)
 	next_btn.pressed.connect(_advance)
 	row.add_child(next_btn)
 

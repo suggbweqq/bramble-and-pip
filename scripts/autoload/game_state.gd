@@ -302,6 +302,7 @@ func collect_chime(zone_id: String, item_id: String) -> bool:
 		chime_combo = 0
 	last_chime_time = now
 	emit_signal("stats_changed")
+	save_game()
 	return true
 
 
@@ -346,6 +347,7 @@ func collect_coin(zone_id: String, item_id: String) -> bool:
 	mystic_coins += 1
 	emit_signal("toast_requested", "◆ Mystic Coin (" + str(mystic_coins) + ")", Color(0.75, 0.58, 1.0))
 	emit_signal("stats_changed")
+	save_game()
 	return true
 
 

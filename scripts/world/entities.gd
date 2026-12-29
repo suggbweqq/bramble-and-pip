@@ -206,7 +206,9 @@ class SlamSwitch extends Area3D:
 	var zone_id: String = ""
 	var shard_id: String = ""
 	var shard_label: String = "Switch Star Shard!"
+	var hint_text: String = "★ Star Shard spawned nearby!"
 	var _cap_mat: StandardMaterial3D
+	var _hint_lbl: Label3D
 
 	func _ready() -> void:
 		collision_layer = 8
@@ -243,6 +245,16 @@ class SlamSwitch extends Area3D:
 		cap.position = Vector3(0, 0.30, 0)
 		add_child(cap)
 
+		_hint_lbl = Label3D.new()
+		_hint_lbl.text = "▼ SLAM!"
+		_hint_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_hint_lbl.font_size = 34
+		_hint_lbl.outline_size = 8
+		_hint_lbl.modulate = Color(1.0, 0.88, 0.30)
+		_hint_lbl.position = Vector3(0, 1.45, 0)
+		_hint_lbl.visible = not activated
+		add_child(_hint_lbl)
+
 		body_entered.connect(_on_body_entered)
 
 	func _on_body_entered(body: Node3D) -> void:
@@ -264,8 +276,10 @@ class SlamSwitch extends Area3D:
 		activated = true
 		_cap_mat.albedo_color = Color(0.24, 0.92, 0.42)
 		_cap_mat.emission = _cap_mat.albedo_color
+		if _hint_lbl != null:
+			_hint_lbl.visible = false
 		AudioManager.play_sfx("portal")
-		GameState.emit_signal("toast_requested", "Switch pressed! A Star Shard appeared!", Color(1.0, 0.88, 0.28))
+		GameState.emit_signal("toast_requested", "Switch pressed! " + hint_text, Color(1.0, 0.88, 0.28))
 		CollectibleItem.spawn(get_parent() as Node3D, "shard", zone_id, shard_id, target_shard_pos, shard_label)
 
 

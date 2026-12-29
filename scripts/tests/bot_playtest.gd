@@ -137,16 +137,35 @@ func _ready() -> void:
 			sw_node = c
 			break
 	if sw_node != null:
+		_assert(sw_node._hint_lbl != null and sw_node._hint_lbl.visible, "SlamSwitch SLAM! label visible before ground slam")
 		p.teleport_to(sw_node.global_position + Vector3(0, 4.0, 0), PI)
 		await _step_frames(2)
 		p.trigger_slam_or_roll()
 		await _step_frames(30)
-		_assert(sw_node.activated, "Real mid-air Ground Slam activates Clover Valley SlamSwitch!")
+		_assert(sw_node.activated and not sw_node._hint_lbl.visible, "Real mid-air Ground Slam activates Clover Valley SlamSwitch & hides hint!")
 
-	# 3. Walk into swimming pond in Clover Valley and verify Swim + Dive + Air drain
-	p.teleport_to(Vector3(14, 0.2, 14), 0.0)
-	await _step_frames(15)
+	# 3. Real dive inside carved Clover Valley swimming pond (depth 2.3m!) -> Swim + Dive + Air drain
+	p.teleport_to(Vector3(14, -1.2, 13.5), 0.0)
+	await _step_frames(6)
 	_assert(p.in_water, "Bot entered Clover Valley swimming pond")
+	for di in range(28):
+		p.trigger_slam_or_roll()
+		await get_tree().physics_frame
+	_assert(p.is_submerged and p.air_remaining < BrambleController.MAX_AIR, "Bot actually dove underwater in Clover Valley pond (y=%.2f air=%.2f)" % [p.global_position.y, p.air_remaining])
+
+	# 3.2. Pause -> Settings -> Close returns to Pause (does NOT directly resume gameplay!)
+	var pause_ui: PauseOverlay = scene.get("pause_ui")
+	var settings_ui: SettingsOverlay = scene.get("settings_ui")
+	pause_ui.open_pause()
+	await get_tree().process_frame
+	pause_ui.emit_signal("settings_requested")
+	await get_tree().process_frame
+	_assert(not pause_ui.visible and settings_ui.visible, "Opening Settings from Pause hides Pause behind Settings")
+	settings_ui.close_settings()
+	await get_tree().process_frame
+	_assert(pause_ui.visible and not settings_ui.visible and GameState.active_overlay, "Closing Settings returns cleanly to Pause overlay")
+	pause_ui.close_pause()
+	await get_tree().process_frame
 
 	# 3.5. REAL PORTAL WALK TEST: walk into Whispering Spire portal to switch zone!
 	p.teleport_to(Vector3(0, 6.6, -15.5), PI)

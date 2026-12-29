@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_v22_npcs_and_optimizations()
 	_test_v23_brightness_and_ui()
 	await _test_v24_geometry_and_bugfixes()
+	_test_v25_polish_and_fixes()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -374,3 +375,92 @@ func _test_v24_geometry_and_bugfixes() -> void:
 				best_top = maxf(best_top, child.position.y + bs.size.z * 0.5 * sin(deg_to_rad(absf(child.rotation_degrees.x))))
 		_assert(best_top >= float(zpair[1]), "Zone '%s' ramp reaches summit (top=%.2fm >= %.2fm)" % [zpair[0], best_top, float(zpair[1])])
 		zh.free()
+
+
+func _test_v25_polish_and_fixes() -> void:
+	# 1. collect_chime() and collect_coin() auto-save to disk without manual save_game()
+	GameState.reset_new_game()
+	GameState.collect_chime("clover_valley", "autosave_chime_1")
+	GameState.collect_coin("sunlit_cove", "autosave_coin_1")
+	GameState.collected_chimes.clear()
+	GameState.collected_coins.clear()
+	GameState.mystic_coins = 0
+	var loaded := GameState.load_game()
+	_assert(loaded and GameState.get_total_chimes() == 1 and GameState.mystic_coins == 1, "collect_chime() and collect_coin() auto-persist across load_game()")
+
+	# 2. Multi-part 3D feathers (wind & aegis) have >= 4 parts (quill + 3 vanes)
+	for kind in ["wind", "aegis"]:
+		var fh := Node3D.new()
+		add_child(fh)
+		var item := CollectibleItem.spawn(fh, kind, "", "", Vector3.ZERO)
+		var rig: Node = null
+		for c in item.get_children():
+			if c is Node3D and not (c is CollisionShape3D):
+				rig = c
+				break
+		_assert(rig != null and rig.get_child_count() >= 4, "Collectible '%s' uses multi-part 3D feather mesh (%d parts)" % [kind, rig.get_child_count() if rig != null else 0])
+		fh.free()
+
+	# 3. SlamSwitch hint label exists and shows before slam
+	var swh := Node3D.new()
+	add_child(swh)
+	var sw := WorldEntities.SlamSwitch.new()
+	sw.hint_text = "Shard appeared on the stone bridge!"
+	swh.add_child(sw)
+	_assert(sw._hint_lbl != null and sw._hint_lbl.visible and sw._hint_lbl.text.contains("SLAM"), "SlamSwitch displays visible floating SLAM! hint before activation")
+	swh.free()
+
+	# 4. Clover Valley cliff ring uses rounded tapered cylinders (zero skinny box pillars)
+	var cv := Node3D.new()
+	add_child(cv)
+	WorldBuilder.build_zone(cv, "clover_valley")
+	var cliff_cyls := 0
+	var skinny_boxes := 0
+	for c in cv.get_children():
+		if c is StaticBody3D and c.get_child_count() > 0:
+			var cs := c.get_child(0) as CollisionShape3D
+			if cs != null and cs.shape is CylinderShape3D:
+				var cy := cs.shape as CylinderShape3D
+				if cy.height >= 4.0 and cy.radius >= 3.0:
+					cliff_cyls += 1
+			elif cs != null and cs.shape is BoxShape3D:
+				var bs := cs.shape as BoxShape3D
+				if bs.size.y >= 7.0 and bs.size.z <= 3.7 and absf(c.position.x) > 20.0:
+					skinny_boxes += 1
+	_assert(cliff_cyls >= 9 and skinny_boxes == 0, "Clover Valley rim uses %d sculpted hill cylinders and %d skinny boxes" % [cliff_cyls, skinny_boxes])
+	cv.free()
+
+	# 5. Skyroot Canopy elevator reaches crown (>= 26.0m, canopy top is 26.6m)
+	var sk := Node3D.new()
+	add_child(sk)
+	WorldBuilder.build_zone(sk, "skyroot_canopy")
+	var max_mp_y := 0.0
+	for c in sk.get_children():
+		if c is WorldEntities.MovingPlatform:
+			var mp := c as WorldEntities.MovingPlatform
+			max_mp_y = maxf(max_mp_y, maxf(mp.start_pos.y, mp.end_pos.y))
+	_assert(max_mp_y >= 26.0, "Skyroot Canopy elevator reaches crown (max_y=%.2fm >= 26.0m)" % max_mp_y)
+	sk.free()
+
+	# 6. Frostbell Peak Giant Snowman has 3 solid SphereShape3D colliders
+	var fp := Node3D.new()
+	add_child(fp)
+	WorldBuilder.build_zone(fp, "frostbell_peak")
+	var sphere_colliders := 0
+	for c in fp.get_children():
+		if c is StaticBody3D and c.get_child_count() > 0:
+			var cs := c.get_child(0) as CollisionShape3D
+			if cs != null and cs.shape is SphereShape3D:
+				sphere_colliders += 1
+	_assert(sphere_colliders == 3, "Frostbell Peak Giant Snowman has 3 solid SphereShape3D colliders (got %d)" % sphere_colliders)
+	fp.free()
+
+	# 7. SettingsOverlay close_settings() emits closed & hides overlay
+	var so := SettingsOverlay.new()
+	add_child(so)
+	var closed_fired := [false]
+	so.closed.connect(func(): closed_fired[0] = true)
+	so.open_settings()
+	so.close_settings()
+	_assert(closed_fired[0] and not so.visible, "SettingsOverlay.close_settings() hides UI and emits closed signal")
+	so.free()
