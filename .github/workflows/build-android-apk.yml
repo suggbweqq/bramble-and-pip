@@ -75,6 +75,11 @@ jobs:
           godot4 --headless --path . res://scenes/tests/gameplay_test.tscn 2>&1 | tee /tmp/gameplay_test.log
           grep -q "ALL_BRAMBLE_TESTS_PASSED" /tmp/gameplay_test.log
 
+      - name: Run Real End-to-End AI Bot Playtest (Full Game Walkthrough)
+        run: |
+          godot4 --headless --path . res://scenes/tests/bot_playtest.tscn 2>&1 | tee /tmp/bot_playtest.log
+          grep -q "ALL_BOT_PLAYTEST_PASSED" /tmp/bot_playtest.log
+
       - name: Build Signed ARM64-v8a Release APK
         run: |
           chmod +x tools/build_apk.sh
