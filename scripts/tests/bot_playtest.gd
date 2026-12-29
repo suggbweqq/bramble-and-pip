@@ -25,15 +25,15 @@ func _step_frames(n: int) -> void:
 
 func _walk_toward(target: Vector3, max_frames: int, use_strut: bool = false, jump_every: int = 0) -> float:
 	var cam: OrbitCamera = scene.get("camera_rig")
-	var yaw := cam.rotation.y if cam != null else 0.0
-	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var back := Vector3(sin(yaw), 0.0, cos(yaw))
 	p.touch_strut_held = use_strut
 	for i in range(max_frames):
 		var to := Vector3(target.x - p.global_position.x, 0.0, target.z - p.global_position.z)
 		var dist := to.length()
 		if dist < 0.85:
 			break
+		var yaw := cam.rotation.y if cam != null else 0.0
+		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var back := Vector3(sin(yaw), 0.0, cos(yaw))
 		var dir := to / dist
 		p.touch_move = Vector2(dir.dot(right), dir.dot(back)).limit_length(1.0)
 		if jump_every > 0 and i % jump_every == 0:
