@@ -22,6 +22,7 @@ REQUIRED_FILES = [
     "scripts/player/bramble_controller.gd",
     "scripts/player/orbit_camera.gd",
     "scripts/world/world_builder.gd",
+    "scripts/world/texture_factory.gd",
     "scripts/world/collectibles.gd",
     "scripts/world/entities.gd",
     "scripts/world/projectile.gd",

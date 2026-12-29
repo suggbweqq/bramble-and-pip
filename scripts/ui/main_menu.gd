@@ -47,8 +47,7 @@ func _build_showcase() -> void:
 	cy.bottom_radius = 2.6
 	cy.height = 2.6
 	island.mesh = cy
-	var im := StandardMaterial3D.new()
-	im.albedo_color = Color(0.28, 0.72, 0.30)
+	var im := TextureFactory.get_material("grass", Color.WHITE, Vector3(2.2, 1.0, 2.2), 0.78)
 	island.material_override = im
 	island.position = Vector3(0, -1.3, 0)
 	_turntable.add_child(island)
@@ -135,7 +134,7 @@ func _build_ui() -> void:
 	vb.add_child(story_btn)
 
 	var ver := Label.new()
-	ver.text = "8 Original 3D Worlds • Mobile Collectathon APK • v1.0"
+	ver.text = "8 Original 3D Worlds • Mobile Collectathon APK • v2.0"
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 13)
 	ver.add_theme_color_override("font_color", Color(0.72, 0.80, 0.92))

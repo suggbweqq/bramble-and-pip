@@ -166,6 +166,9 @@ func bounce(impulse_y: float = 14.0) -> void:
 	velocity.y = impulse_y
 	can_flutter = true
 	is_slamming = false
+	if visual != null:
+		visual.trigger_squash(-0.28)
+	Input.vibrate_handheld(22)
 
 
 func apply_damage(amount: int, from_pos: Vector3) -> void:
@@ -179,6 +182,7 @@ func apply_damage(amount: int, from_pos: Vector3) -> void:
 	push = push.normalized()
 	velocity = push * 9.5 + Vector3(0, 7.8, 0)
 	AudioManager.play_sfx("hurt")
+	Input.vibrate_handheld(65)
 	var ko := GameState.damage(amount)
 	emit_signal("player_damaged", GameState.health)
 	if ko:
@@ -330,17 +334,22 @@ func _process_ground_air(delta: float, move_dir: Vector3, jump_just: bool, jump_
 	var on_floor := is_on_floor()
 
 	if on_floor:
+		if not _was_on_floor and visual != null:
+			visual.trigger_squash(0.26)
 		coyote_timer = COYOTE_TIME
 		can_flutter = true
 		is_fluttering = false
 		if is_slamming:
 			is_slamming = false
 			slam_ring_t = 1.0
+			if visual != null:
+				visual.trigger_squash(0.40)
 			AudioManager.play_sfx("slam")
-			emit_signal("slam_impact", global_position, 4.2)
-			velocity.y = 4.2
+			Input.vibrate_handheld(45)
+			emit_signal("slam_impact", global_position, 4.4)
+			velocity.y = 4.4
 			if camera_rig != null and camera_rig.has_method("add_shake"):
-				camera_rig.add_shake(0.45)
+				camera_rig.add_shake(0.50)
 	else:
 		coyote_timer = maxf(0.0, coyote_timer - delta)
 
@@ -417,6 +426,8 @@ func _process_ground_air(delta: float, move_dir: Vector3, jump_just: bool, jump_
 			coyote_timer = 0.0
 			jump_buffer_timer = 0.0
 			is_rolling = false
+			if visual != null:
+				visual.trigger_squash(-0.25)
 			AudioManager.play_sfx("jump")
 		elif jump_just and not on_floor and can_flutter and GameState.current_form == "normal":
 			can_flutter = false

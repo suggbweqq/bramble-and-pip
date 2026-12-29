@@ -20,6 +20,7 @@ func _ready() -> void:
 	await _test_player_controller()
 	_test_boss_and_beacon()
 	_test_quiz_data()
+	_test_v2_visuals_and_gimmicks()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -172,3 +173,25 @@ func _test_quiz_data() -> void:
 		var opts: Array = q["options"]
 		var ans: int = int(q["answer"])
 		_assert(opts.size() == 4 and ans >= 0 and ans < 4, "Quiz question valid answer index")
+
+
+func _test_v2_visuals_and_gimmicks() -> void:
+	var tex_kinds := ["grass", "stone", "sand", "wood", "snow", "ice", "moss", "bark", "autumn", "water", "toxic", "cliff", "spire_floor"]
+	for k in tex_kinds:
+		var t := TextureFactory.get_texture(k)
+		_assert(t != null and t.get_width() == 96, "TextureFactory generates '%s' texture" % k)
+	var holder := Node3D.new()
+	add_child(holder)
+	var mp := WorldEntities.MovingPlatform.new()
+	mp.start_pos = Vector3(0, 1, 0)
+	mp.end_pos = Vector3(0, 5, 0)
+	holder.add_child(mp)
+	mp._physics_process(0.8)
+	_assert(mp.position.y > 1.0, "MovingPlatform smoothly moves toward target")
+	var bm := WorldEntities.BounceMushroom.new()
+	holder.add_child(bm)
+	var wf := WorldEntities.Waterfall.new()
+	holder.add_child(wf)
+	wf._process(0.25)
+	_assert(bm.launch_velocity >= 18.0, "BounceMushroom configured with high impulse")
+	holder.free()

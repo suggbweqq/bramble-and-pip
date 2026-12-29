@@ -1,6 +1,8 @@
 class_name WorldBuilder
 extends Node
-## Builds all 8 original stylized 3D zones procedurally with terrain, props, lighting, water, NPCs, collectibles, and portals.
+## v2.0 WorldBuilder: rich procedural PBR textures (TextureFactory), sculpted cliffs & terraced hills,
+## animated waterfalls, moving platforms, bounce mushrooms, clouds, lanterns, flowers, boulders,
+## zone-themed AmbientFX particles, and secret alcoves across all 8 playable 3D zones!
 
 const GLIMP_COLORS := ["Azure", "Emerald", "Ruby", "Amber", "Violet"]
 
@@ -16,31 +18,43 @@ static func build_zone(root: Node3D, zone_id: String, boss_cb: Callable = Callab
 
 	match zone_id:
 		"clover_valley":
-			_setup_env(root, Color(0.42, 0.76, 1.0), Color(0.76, 0.90, 1.0), Color(1.0, 0.97, 0.88), 1.25, 0.004)
+			_setup_env(root, Color(0.32, 0.72, 1.0), Color(0.76, 0.92, 1.0), Color(1.0, 0.97, 0.86), 1.32, 0.0035)
+			_add_clouds(root, 18.0, 5)
+			WorldEntities.AmbientFX.create(root, "pollen", 26.0)
 			_build_clover_valley(root, result, portal_cb, npc_cb)
 		"whispering_spire":
-			_setup_env(root, Color(0.32, 0.44, 0.68), Color(0.46, 0.56, 0.78), Color(1.0, 0.92, 0.76), 1.15, 0.006)
+			_setup_env(root, Color(0.26, 0.38, 0.64), Color(0.46, 0.56, 0.78), Color(1.0, 0.90, 0.72), 1.22, 0.0055)
+			_add_clouds(root, 24.0, 4)
+			WorldEntities.AmbientFX.create(root, "pollen", 28.0)
 			_build_whispering_spire(root, result, portal_cb, npc_cb)
 		"sunlit_cove":
-			_setup_env(root, Color(0.30, 0.74, 1.0), Color(0.68, 0.92, 1.0), Color(1.0, 0.96, 0.82), 1.35, 0.003)
+			_setup_env(root, Color(0.22, 0.72, 1.0), Color(0.68, 0.94, 1.0), Color(1.0, 0.96, 0.80), 1.38, 0.003)
+			_add_clouds(root, 20.0, 6)
 			_build_sunlit_cove(root, result, portal_cb, npc_cb)
 		"mossfang_marsh":
-			_setup_env(root, Color(0.24, 0.42, 0.34), Color(0.34, 0.52, 0.38), Color(0.84, 1.0, 0.80), 0.95, 0.011)
+			_setup_env(root, Color(0.20, 0.38, 0.30), Color(0.34, 0.52, 0.38), Color(0.84, 1.0, 0.78), 1.02, 0.010)
+			WorldEntities.AmbientFX.create(root, "fireflies", 30.0)
 			_build_mossfang_marsh(root, result, portal_cb, npc_cb)
 		"frostbell_peak":
-			_setup_env(root, Color(0.54, 0.78, 0.98), Color(0.84, 0.92, 1.0), Color(0.95, 0.98, 1.0), 1.20, 0.006)
+			_setup_env(root, Color(0.46, 0.74, 0.98), Color(0.84, 0.92, 1.0), Color(0.96, 0.98, 1.0), 1.25, 0.005)
+			_add_clouds(root, 22.0, 5)
+			WorldEntities.AmbientFX.create(root, "snow", 30.0)
 			_build_frostbell_peak(root, result, portal_cb, npc_cb)
 		"skyroot_canopy":
-			_setup_env(root, Color(0.95, 0.66, 0.38), Color(0.98, 0.80, 0.54), Color(1.0, 0.88, 0.66), 1.28, 0.004)
+			_setup_env(root, Color(0.94, 0.58, 0.30), Color(0.98, 0.80, 0.52), Color(1.0, 0.88, 0.64), 1.30, 0.004)
+			_add_clouds(root, 24.0, 5)
+			WorldEntities.AmbientFX.create(root, "leaves", 28.0)
 			_build_skyroot_canopy(root, result, portal_cb, npc_cb)
 		"quiz_tower":
-			_setup_env(root, Color(0.22, 0.14, 0.34), Color(0.34, 0.20, 0.48), Color(1.0, 0.86, 0.68), 1.05, 0.008)
+			_setup_env(root, Color(0.20, 0.12, 0.34), Color(0.36, 0.20, 0.50), Color(1.0, 0.86, 0.68), 1.10, 0.007)
+			WorldEntities.AmbientFX.create(root, "fireflies", 18.0)
 			_build_quiz_tower(root, result, portal_cb, npc_cb)
 		"spire_rooftop":
-			_setup_env(root, Color(0.14, 0.10, 0.28), Color(0.34, 0.20, 0.50), Color(0.92, 0.82, 1.0), 1.15, 0.007)
+			_setup_env(root, Color(0.12, 0.08, 0.26), Color(0.36, 0.18, 0.52), Color(0.92, 0.82, 1.0), 1.20, 0.006)
+			WorldEntities.AmbientFX.create(root, "pollen", 22.0)
 			_build_spire_rooftop(root, result, boss_cb, npc_cb)
 		_:
-			_setup_env(root, Color(0.42, 0.76, 1.0), Color(0.76, 0.90, 1.0), Color(1.0, 0.97, 0.88), 1.25, 0.004)
+			_setup_env(root, Color(0.32, 0.72, 1.0), Color(0.76, 0.92, 1.0), Color(1.0, 0.97, 0.86), 1.32, 0.0035)
 			_build_clover_valley(root, result, portal_cb, npc_cb)
 	return result
 
@@ -59,11 +73,14 @@ static func _setup_env(root: Node3D, sky_top: Color, sky_hor: Color, sun_col: Co
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = sky_hor
-	env.ambient_light_energy = 0.52
+	env.ambient_light_energy = 0.56
 	env.fog_enabled = true
 	env.fog_light_color = sky_hor
 	env.fog_density = fog_dens
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.18
 	we.environment = env
 	root.add_child(we)
 
@@ -75,20 +92,16 @@ static func _setup_env(root: Node3D, sky_top: Color, sky_hor: Color, sun_col: Co
 	root.add_child(sun)
 
 
-static func _mat(col: Color, rough: float = 0.82, alpha: float = 1.0, emit_e: float = 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(col.r, col.g, col.b, alpha)
-	m.roughness = rough
-	if alpha < 0.99:
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	if emit_e > 0.0:
-		m.emission_enabled = true
-		m.emission = col
-		m.emission_energy_multiplier = emit_e
-	return m
+static func _add_clouds(root: Node3D, height: float, count: int) -> void:
+	for i in range(count):
+		var c := WorldEntities.CloudCluster.new()
+		var ang := float(i) * TAU / float(count)
+		c.position = Vector3(cos(ang) * 26.0, height + sin(ang * 2.0) * 2.5, sin(ang) * 24.0)
+		c.drift_speed = 0.45 + float(i % 3) * 0.22
+		root.add_child(c)
 
 
-static func _add_box(root: Node3D, pos: Vector3, size: Vector3, col: Color, rot_deg: Vector3 = Vector3.ZERO, rough: float = 0.85) -> StaticBody3D:
+static func _add_box(root: Node3D, pos: Vector3, size: Vector3, tex: String, tint: Color = Color.WHITE, rot_deg: Vector3 = Vector3.ZERO, rough: float = 0.84) -> StaticBody3D:
 	var sb := StaticBody3D.new()
 	sb.collision_layer = 1
 	sb.collision_mask = 0
@@ -103,13 +116,13 @@ static func _add_box(root: Node3D, pos: Vector3, size: Vector3, col: Color, rot_
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
-	mi.material_override = _mat(col, rough)
+	mi.material_override = TextureFactory.get_material(tex, tint, Vector3(0.18 * maxf(1.0, size.x), 0.18 * maxf(1.0, size.y), 0.18 * maxf(1.0, size.z)), rough)
 	sb.add_child(mi)
 	root.add_child(sb)
 	return sb
 
 
-static func _add_cyl(root: Node3D, pos: Vector3, r_top: float, r_bot: float, h: float, col: Color, rough: float = 0.85) -> StaticBody3D:
+static func _add_cyl(root: Node3D, pos: Vector3, r_top: float, r_bot: float, h: float, tex: String, tint: Color = Color.WHITE, rough: float = 0.84) -> StaticBody3D:
 	var sb := StaticBody3D.new()
 	sb.collision_layer = 1
 	sb.collision_mask = 0
@@ -125,24 +138,82 @@ static func _add_cyl(root: Node3D, pos: Vector3, r_top: float, r_bot: float, h: 
 	cm.top_radius = r_top
 	cm.bottom_radius = r_bot
 	cm.height = h
-	cm.radial_segments = 16
+	cm.radial_segments = 20
 	mi.mesh = cm
-	mi.material_override = _mat(col, rough)
+	mi.material_override = TextureFactory.get_material(tex, tint, Vector3(0.16 * maxf(1.0, r_bot * 2.0), 0.18 * h, 0.16 * maxf(1.0, r_bot * 2.0)), rough)
 	sb.add_child(mi)
 	root.add_child(sb)
 	return sb
 
 
-static func _add_tree(root: Node3D, pos: Vector3, trunk_col: Color, leaf_col: Color, h: float = 4.2, style: String = "round") -> void:
+static func _add_cliff_ring(root: Node3D, center: Vector3, radius: float, height: float, count: int, tex: String = "cliff", tint: Color = Color.WHITE) -> void:
+	for i in range(count):
+		var ang := float(i) * TAU / float(count)
+		var w := 4.5 + sin(float(i) * 2.3) * 1.4
+		var h := height + cos(float(i) * 1.7) * 2.2
+		_add_box(root, center + Vector3(cos(ang) * radius, h * 0.4, sin(ang) * radius), Vector3(w, h, 3.6), tex, tint, Vector3(0, -rad_to_deg(ang), 0), 0.92)
+
+
+static func _add_boulder(root: Node3D, pos: Vector3, rad: float, tex: String = "cliff", tint: Color = Color.WHITE) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = rad; sm.height = rad * 1.35; sm.radial_segments = 9; sm.rings = 6
+	mi.mesh = sm
+	mi.material_override = TextureFactory.get_material(tex, tint, Vector3(1.5, 1.5, 1.5), 0.92)
+	mi.position = pos + Vector3(0, rad * 0.4, 0)
+	mi.scale = Vector3(1.2, 0.85, 1.0)
+	root.add_child(mi)
+
+
+static func _add_flowers(root: Node3D, center: Vector3, count: int, spread: float) -> void:
+	var cols := [Color(1.0, 0.42, 0.56), Color(1.0, 0.88, 0.24), Color(0.76, 0.52, 1.0), Color(0.45, 0.88, 1.0)]
+	for i in range(count):
+		var a := float(i) * 2.399
+		var r := sqrt(float(i + 1) / float(count)) * spread
+		var fl := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.24; sm.height = 0.24
+		fl.mesh = sm
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = cols[i % cols.size()]
+		fm.emission_enabled = true
+		fm.emission = fm.albedo_color
+		fm.emission_energy_multiplier = 0.25
+		fl.material_override = fm
+		fl.position = center + Vector3(cos(a) * r, 0.16, sin(a) * r)
+		root.add_child(fl)
+
+
+static func _add_lantern(root: Node3D, pos: Vector3, glow_col: Color = Color(1.0, 0.82, 0.34)) -> void:
+	var post := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.10; pm.bottom_radius = 0.14; pm.height = 2.6
+	post.mesh = pm
+	post.material_override = TextureFactory.get_material("wood", Color(0.75, 0.68, 0.58), Vector3(1, 2, 1))
+	post.position = pos + Vector3(0, 1.3, 0)
+	root.add_child(post)
+	var orb := MeshInstance3D.new()
+	var om := SphereMesh.new()
+	om.radius = 0.30; om.height = 0.60
+	orb.mesh = om
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = glow_col
+	gm.emission_enabled = true
+	gm.emission = glow_col
+	gm.emission_energy_multiplier = 1.8
+	orb.material_override = gm
+	orb.position = pos + Vector3(0, 2.75, 0)
+	root.add_child(orb)
+
+
+static func _add_tree(root: Node3D, pos: Vector3, trunk_tex: String, leaf_col: Color, h: float = 4.4, style: String = "round") -> void:
 	var t := Node3D.new()
 	t.position = pos
 	var trunk := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
-	tm.top_radius = 0.25
-	tm.bottom_radius = 0.42
-	tm.height = h
+	tm.top_radius = 0.26; tm.bottom_radius = 0.46; tm.height = h
 	trunk.mesh = tm
-	trunk.material_override = _mat(trunk_col, 0.9)
+	trunk.material_override = TextureFactory.get_material(trunk_tex, Color.WHITE, Vector3(1, 2, 1), 0.9)
 	trunk.position = Vector3(0, h * 0.5, 0)
 	t.add_child(trunk)
 
@@ -150,26 +221,24 @@ static func _add_tree(root: Node3D, pos: Vector3, trunk_col: Color, leaf_col: Co
 		for i in range(3):
 			var cone := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
-			cm.top_radius = 0.1
-			cm.bottom_radius = 2.0 - i * 0.48
-			cm.height = 2.2
+			cm.top_radius = 0.1; cm.bottom_radius = 2.1 - i * 0.48; cm.height = 2.3
 			cone.mesh = cm
-			cone.material_override = _mat(leaf_col.lightened(i * 0.08), 0.85)
-			cone.position = Vector3(0, h * 0.65 + i * 1.4, 0)
+			cone.material_override = TextureFactory.get_material("moss", leaf_col.lightened(i * 0.12), Vector3(2, 2, 2), 0.85)
+			cone.position = Vector3(0, h * 0.62 + i * 1.4, 0)
 			t.add_child(cone)
 	else:
 		var crown := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 2.0 if style == "round" else 2.6
-		sm.height = 3.2 if style == "round" else 1.4
+		sm.radius = 2.15 if style == "round" else 2.75
+		sm.height = 3.4 if style == "round" else 1.5
 		crown.mesh = sm
-		crown.material_override = _mat(leaf_col, 0.8)
-		crown.position = Vector3(0, h + 0.5, 0)
+		crown.material_override = TextureFactory.get_material("grass" if style != "autumn" else "autumn", leaf_col, Vector3(2.5, 2.5, 2.5), 0.80)
+		crown.position = Vector3(0, h + 0.55, 0)
 		t.add_child(crown)
 	root.add_child(t)
 
 
-static func _add_water(root: Node3D, pos: Vector3, size: Vector3, col: Color, toxic: bool = false) -> void:
+static func _add_water(root: Node3D, pos: Vector3, size: Vector3, tint: Color, toxic: bool = false) -> void:
 	var wv := WorldEntities.WaterVolume.new()
 	wv.position = pos
 	wv.surface_y = pos.y + size.y * 0.5
@@ -181,16 +250,47 @@ static func _add_water(root: Node3D, pos: Vector3, size: Vector3, col: Color, to
 	wv.add_child(cs)
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(size.x, 0.12, size.z)
+	bm.size = Vector3(size.x, 0.14, size.z)
 	mi.mesh = bm
-	mi.material_override = _mat(col, 0.18, 0.68, 0.25 if toxic else 0.05)
-	mi.position = Vector3(0, size.y * 0.5 - 0.06, 0)
+	var mat := TextureFactory.get_material("toxic" if toxic else "water", tint, Vector3(size.x * 0.14, 1.0, size.z * 0.14), 0.14, 0.72, 0.30 if toxic else 0.08).duplicate() as StandardMaterial3D
+	mi.material_override = mat
+	mi.position = Vector3(0, size.y * 0.5 - 0.07, 0)
+	wv.set_surface_material(mat)
 	wv.add_child(mi)
 	root.add_child(wv)
 
 
+static func _add_waterfall(root: Node3D, pos: Vector3, w: float, h: float, rot_y: float = 0.0, tint: Color = Color(0.42, 0.86, 1.0)) -> void:
+	var wf := WorldEntities.Waterfall.new()
+	wf.position = pos
+	wf.rotation_degrees = Vector3(0, rot_y, 0)
+	wf.width = w
+	wf.height = h
+	wf.tint = tint
+	root.add_child(wf)
+
+
+static func _add_moving_platform(root: Node3D, a: Vector3, b: Vector3, spd: float = 0.9, size: Vector3 = Vector3(4.8, 0.75, 4.8), tex: String = "wood", tint: Color = Color.WHITE) -> void:
+	var mp := WorldEntities.MovingPlatform.new()
+	mp.start_pos = a
+	mp.end_pos = b
+	mp.speed = spd
+	mp.size = size
+	mp.tex_kind = tex
+	mp.color_tint = tint
+	root.add_child(mp)
+
+
+static func _add_bounce_mushroom(root: Node3D, pos: Vector3, vel: float = 19.5, col: Color = Color(0.96, 0.26, 0.44)) -> void:
+	var m := WorldEntities.BounceMushroom.new()
+	m.position = pos
+	m.launch_velocity = vel
+	m.cap_color = col
+	root.add_child(m)
+
+
 static func _add_ice(root: Node3D, pos: Vector3, size: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> void:
-	_add_box(root, pos, size, Color(0.68, 0.88, 0.99), rot_deg, 0.12)
+	_add_box(root, pos, size, "ice", Color(0.90, 0.96, 1.0), rot_deg, 0.12)
 	var iz := WorldEntities.IceZone.new()
 	iz.position = pos + Vector3(0, size.y * 0.5 + 0.6, 0)
 	iz.rotation_degrees = rot_deg
@@ -268,37 +368,45 @@ static func _add_flight_pad(root: Node3D, pos: Vector3) -> void:
 
 
 # -------------------------------------------------------------------------
-# 1. CLOVER VALLEY (Starter Meadow)
+# 1. CLOVER VALLEY (Sculpted Hills, Cottage, Waterfall & Training Course)
 # -------------------------------------------------------------------------
 static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.5, 16)
-	# Rolling central meadow
-	_add_cyl(root, Vector3(0, -1, 0), 32, 35, 2.0, Color(0.28, 0.72, 0.30))
-	# Bramble's cozy cottage
-	_add_box(root, Vector3(-11, 2.4, 14), Vector3(6.2, 4.8, 5.6), Color(0.84, 0.62, 0.38))
-	_add_cyl(root, Vector3(-11, 6.2, 14), 0.4, 5.0, 3.0, Color(0.76, 0.28, 0.22))
-	# Stepping meadow plateau (steep slope teaches Strut Mode!)
-	_add_box(root, Vector3(0, 2.4, -4), Vector3(14, 4.8, 12), Color(0.32, 0.68, 0.32))
-	_add_box(root, Vector3(0, 1.2, 6), Vector3(6.0, 1.0, 11.0), Color(0.64, 0.56, 0.38), Vector3(24, 0, 0))
-	# Floating training platforms
-	_add_box(root, Vector3(13, 2.0, 6), Vector3(5.0, 0.8, 5.0), Color(0.56, 0.76, 0.32))
-	_add_box(root, Vector3(17, 4.0, -2), Vector3(5.0, 0.8, 5.0), Color(0.56, 0.76, 0.32))
-	_add_box(root, Vector3(11, 6.2, -9), Vector3(5.0, 0.8, 5.0), Color(0.88, 0.76, 0.42))
-	# Spiral ramp bridge leading to Spire gate
-	_add_box(root, Vector3(0, 5.6, -15), Vector3(8.5, 1.2, 12.0), Color(0.62, 0.60, 0.58))
-	_add_box(root, Vector3(-14, 1.5, -6), Vector3(7.0, 3.0, 7.0), Color(0.42, 0.68, 0.34))
-	# Pond to practice swimming
-	_add_box(root, Vector3(14, -2.1, 14), Vector3(11, 1.0, 9), Color(0.56, 0.46, 0.30))
-	_add_water(root, Vector3(14, -0.8, 14), Vector3(11, 2.0, 9), Color(0.20, 0.68, 0.96))
+	_add_cyl(root, Vector3(0, -1, 0), 33, 37, 2.0, "grass")
+	_add_cliff_ring(root, Vector3(0, -1.5, -6), 34, 10.5, 9, "cliff")
+	# Bramble's cozy cottage + lantern path
+	_add_box(root, Vector3(-11, 2.4, 14), Vector3(6.4, 4.8, 5.8), "wood", Color(1.0, 0.92, 0.80))
+	_add_cyl(root, Vector3(-11, 6.2, 14), 0.4, 5.2, 3.2, "autumn", Color(0.95, 0.42, 0.32))
+	_add_lantern(root, Vector3(-6.2, 0.0, 14))
+	_add_lantern(root, Vector3(5.2, 0.0, 12))
+	# Sculpted terraced meadow ridge (Strut Mode slope!)
+	_add_box(root, Vector3(0, 2.4, -4), Vector3(15, 4.8, 12), "grass")
+	_add_box(root, Vector3(0, 1.2, 6), Vector3(6.2, 1.0, 11.0), "stone", Color(0.96, 0.92, 0.82), Vector3(24, 0, 0))
+	# Moving platform + training stepping islands
+	_add_moving_platform(root, Vector3(12, 1.8, 6), Vector3(18, 4.2, -2), 0.95, Vector3(4.8, 0.8, 4.8), "wood")
+	_add_box(root, Vector3(11, 6.2, -9), Vector3(5.4, 0.9, 5.4), "stone")
+	# Bounce mushroom secret route!
+	_add_bounce_mushroom(root, Vector3(-18, 0.0, 6), 19.0)
+	_add_box(root, Vector3(-18, 7.6, -4), Vector3(6.0, 0.9, 6.0), "grass")
+	# Stone bridge to Spire gate
+	_add_box(root, Vector3(0, 5.6, -15), Vector3(9.0, 1.2, 12.0), "stone")
+	_add_box(root, Vector3(-14, 1.5, -6), Vector3(7.2, 3.0, 7.2), "moss")
+	# Swimming pond + cascading waterfall!
+	_add_box(root, Vector3(14, -2.1, 14), Vector3(12, 1.0, 10), "sand")
+	_add_water(root, Vector3(14, -0.8, 14), Vector3(12, 2.0, 10), Color(0.28, 0.80, 1.0))
+	_add_box(root, Vector3(14, 4.2, 20.5), Vector3(7.0, 8.8, 4.0), "cliff")
+	_add_waterfall(root, Vector3(14, 0.0, 18.4), 4.2, 8.5, 0.0)
 
-	# Trees
-	for tp in [Vector3(-19,0,4), Vector3(-20,0,-12), Vector3(22,0,4), Vector3(20,0,-15), Vector3(-12,0,22), Vector3(9,0,22)]:
-		_add_tree(root, tp, Color(0.44, 0.28, 0.16), Color(0.22, 0.62, 0.26), randf_range(3.8, 5.2))
+	# Trees, flowers & boulders
+	for tp in [Vector3(-19,0,4), Vector3(-21,0,-12), Vector3(23,0,4), Vector3(20,0,-15), Vector3(-12,0,22), Vector3(9,0,22)]:
+		_add_tree(root, tp, "bark", Color(0.85, 1.0, 0.82), randf_range(4.0, 5.4))
+	_add_flowers(root, Vector3(0, 0.0, 14), 18, 10.0)
+	_add_boulder(root, Vector3(-16, 0.0, 15), 1.4)
+	_add_boulder(root, Vector3(21, 0.0, 12), 1.6)
 
-	# NPCs
 	_add_npc(root, result, "dugger_meadow", "Dugger", Vector3(-3.5, 0.0, 12.5), Color(0.68, 0.54, 0.36), "dialogue", "", npc_cb)
 
-	# Collectibles (3 Star Shards, 15 Sun Chimes, 1 Hollow Berry, 1 Coin)
+	# Collectibles (3 Star Shards, 15 Sun Chimes, 1 Hollow Berry + secret cache!)
 	CollectibleItem.spawn(root, "shard", "clover_valley", "s_ridge", Vector3(0, 6.2, -4), "Meadow Ridge Shard!")
 	CollectibleItem.spawn(root, "shard", "clover_valley", "s_hops", Vector3(11, 7.8, -9), "Hopping Hill Shard!")
 	_add_switch(root, Vector3(-14, 3.0, -6), "clover_valley", "s_switch", Vector3(-8, 6.5, -14), "Ground Slam Shard!")
@@ -306,43 +414,41 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 	_add_chime_line(root, "clover_valley", Vector3(13, 3.6, 6), Vector3(2.0, 1.1, -3.5), 4, "hops")
 	_add_chime_line(root, "clover_valley", Vector3(-11, 1.4, 8), Vector3(2.2, 0.0, -2.5), 6, "yard")
 	CollectibleItem.spawn(root, "hollow", "clover_valley", "h1", Vector3(14, 0.9, 14))
+	CollectibleItem.spawn(root, "aegis", "clover_valley", "a_secret", Vector3(-18, 9.2, -4))
 	CollectibleItem.spawn(root, "seeds", "clover_valley", "sd1", Vector3(-5, 1.1, 4))
 	CollectibleItem.spawn(root, "wind", "clover_valley", "w1", Vector3(6, 1.1, 8))
 	CollectibleItem.spawn(root, "aegis", "clover_valley", "a1", Vector3(-6, 5.8, -4))
 
-	# Enemies & Crates
 	_add_enemy(root, Vector3(6, 0.2, 1), 3.6, 3.0)
 	_add_enemy(root, Vector3(-9, 0.2, -2), 3.2, 3.2)
 	_add_crate(root, Vector3(8, 0.0, 11), "seeds", "", "")
 	_add_crate(root, Vector3(-7, 0.0, 14), "aegis", "", "")
-
-	# Portal to Whispering Spire Hub
 	_add_portal(root, result, Vector3(0, 6.2, -19), "whispering_spire", "start", Color(0.76, 0.42, 1.0), portal_cb, "Whispering Spire")
 
 
 # -------------------------------------------------------------------------
-# 2. WHISPERING SPIRE (Central Hub World)
+# 2. WHISPERING SPIRE (Central Hub Courtyard with Lanterns, Waterfall & Elevator)
 # -------------------------------------------------------------------------
 static func _build_whispering_spire(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.5, 19)
-	# Courtyard floor
-	_add_cyl(root, Vector3(0, -1, 0), 34, 37, 2.0, Color(0.46, 0.48, 0.56))
-	# Decorative mossy ring & tower pillar center
-	_add_cyl(root, Vector3(0, 0.05, 0), 10, 11, 0.4, Color(0.32, 0.62, 0.36))
-	# Central Whispering Spire monument
-	_add_cyl(root, Vector3(0, 7.0, 0), 3.0, 4.6, 14.0, Color(0.36, 0.34, 0.46))
-	_add_cyl(root, Vector3(0, 15.5, 0), 0.3, 3.8, 4.2, Color(0.54, 0.24, 0.72))
-	# Grand upper terrace for Quiz Tower
-	_add_box(root, Vector3(0, 6.0, -24), Vector3(16, 12.0, 14), Color(0.38, 0.36, 0.48))
-	_add_box(root, Vector3(0, 3.2, -12), Vector3(6.5, 1.0, 14.0), Color(0.54, 0.50, 0.62), Vector3(26, 0, 0))
-	# High side ledge (Strut / double jump bonus shard!)
-	_add_box(root, Vector3(18, 4.2, 6), Vector3(7.0, 0.9, 7.0), Color(0.56, 0.54, 0.64))
-	_add_box(root, Vector3(13, 2.0, 12), Vector3(5.0, 0.9, 5.0), Color(0.56, 0.54, 0.64))
+	_add_cyl(root, Vector3(0, -1, 0), 35, 38, 2.0, "spire_floor")
+	_add_cyl(root, Vector3(0, 0.05, 0), 10.5, 11.5, 0.4, "moss")
+	_add_cyl(root, Vector3(0, 7.0, 0), 3.2, 4.8, 14.0, "stone")
+	_add_cyl(root, Vector3(0, 15.8, 0), 0.3, 4.0, 4.6, "spire_floor", Color(0.84, 0.46, 1.0))
+	_add_cliff_ring(root, Vector3(0, -1.0, 0), 36, 12.0, 10, "cliff", Color(0.78, 0.78, 0.90))
+	# Grand upper terrace for Quiz Tower + moving elevator platform!
+	_add_box(root, Vector3(0, 6.0, -24), Vector3(17, 12.0, 14), "stone")
+	_add_box(root, Vector3(0, 3.2, -12), Vector3(6.8, 1.0, 14.0), "spire_floor", Color.WHITE, Vector3(26, 0, 0))
+	_add_moving_platform(root, Vector3(13, 1.5, 12), Vector3(18, 4.2, 6), 0.85, Vector3(5.0, 0.8, 5.0), "stone", Color(0.95, 0.92, 1.0))
+	_add_box(root, Vector3(18, 4.2, 6), Vector3(7.2, 0.9, 7.2), "spire_floor")
+	# Dramatic waterfalls flanking the Quiz Tower stairs
+	_add_waterfall(root, Vector3(-6.2, 0.0, -16.8), 3.2, 11.8, 0.0, Color(0.56, 0.72, 1.0))
+	_add_waterfall(root, Vector3(6.2, 0.0, -16.8), 3.2, 11.8, 0.0, Color(0.56, 0.72, 1.0))
+	for lp in [Vector3(-11,0,10), Vector3(-11,0,-10), Vector3(11,0,-10), Vector3(11,0,10), Vector3(-5,12,-20), Vector3(5,12,-20)]:
+		_add_lantern(root, lp, Color(0.95, 0.72, 1.0))
 
-	# NPCs
 	_add_npc(root, result, "dugger_hub", "Dugger", Vector3(-4.5, 0.0, 15.0), Color(0.68, 0.54, 0.36), "dialogue", "", npc_cb)
 
-	# 4 Themed World Portals + Return + Quiz Tower!
 	_add_portal(root, result, Vector3(-16, 0.0, 10), "sunlit_cove", "start", Color(0.24, 0.84, 1.0), portal_cb)
 	_add_portal(root, result, Vector3(-16, 0.0, -10), "mossfang_marsh", "start", Color(0.32, 0.94, 0.46), portal_cb)
 	_add_portal(root, result, Vector3(16, 0.0, -10), "frostbell_peak", "start", Color(0.76, 0.92, 1.0), portal_cb)
@@ -350,7 +456,6 @@ static func _build_whispering_spire(root: Node3D, result: Dictionary, portal_cb:
 	_add_portal(root, result, Vector3(0, 12.0, -26), "quiz_tower", "start", Color(0.96, 0.32, 0.88), portal_cb, "Vexa's Quiz Tower")
 	_add_portal(root, result, Vector3(0, 0.0, 25), "clover_valley", "start", Color(0.46, 0.92, 0.44), portal_cb, "Clover Valley")
 
-	# Hub collectibles (2 Star Shards + 15 Sun Chimes + Hollow Berry + Supplies)
 	CollectibleItem.spawn(root, "shard", "whispering_spire", "s_high", Vector3(18, 6.2, 6), "Spire Balcony Shard!")
 	_add_switch(root, Vector3(-8, 0.0, -16), "whispering_spire", "s_switch", Vector3(0, 1.9, 10), "Spire Switch Shard!")
 	_add_chime_line(root, "whispering_spire", Vector3(-10, 1.4, 8), Vector3(0, 0, -4.0), 5, "w")
@@ -363,37 +468,34 @@ static func _build_whispering_spire(root: Node3D, result: Dictionary, portal_cb:
 
 
 # -------------------------------------------------------------------------
-# 3. SUNLIT COVE (Beach, Lighthouse, Ocean Swimming & Flight Pad)
+# 3. SUNLIT COVE (Beach, Lighthouse, Waterfall Cliff, Moving Raft & Ocean)
 # -------------------------------------------------------------------------
 static func _build_sunlit_cove(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.6, 18)
-	# Ocean bed & turquoise water
-	_add_box(root, Vector3(0, -4.5, 0), Vector3(95, 1.0, 95), Color(0.76, 0.66, 0.42))
-	_add_water(root, Vector3(0, -1.8, 0), Vector3(95, 3.0, 95), Color(0.12, 0.72, 0.96))
-	# Main sandy island
-	_add_cyl(root, Vector3(0, -0.8, 12), 18, 22, 2.4, Color(0.95, 0.84, 0.56))
-	# Lighthouse rock island
-	_add_cyl(root, Vector3(18, 0.6, -14), 11, 14, 5.2, Color(0.56, 0.54, 0.50))
-	_add_cyl(root, Vector3(18, 8.6, -14), 2.2, 3.2, 12.0, Color(0.96, 0.95, 0.92))
-	_add_cyl(root, Vector3(18, 15.2, -14), 2.6, 2.6, 1.6, Color(0.88, 0.24, 0.22))
-	# Floating cloud platform for flight ring shard
-	_add_box(root, Vector3(0, 13.0, -4), Vector3(9, 1.2, 9), Color(0.96, 0.98, 1.0))
-	# Wooden pier + pirate cove isle
-	_add_box(root, Vector3(-16, 0.5, -10), Vector3(12, 1.0, 12), Color(0.90, 0.78, 0.50))
-	_add_box(root, Vector3(-8, 0.6, 0), Vector3(4.5, 0.4, 15.0), Color(0.56, 0.36, 0.18), Vector3(0, 32, 0))
-	_add_box(root, Vector3(10, 0.8, -1), Vector3(4.5, 0.4, 16.0), Color(0.56, 0.36, 0.18), Vector3(0, -28, 0))
-	# High arch platform
-	_add_box(root, Vector3(0, 5.5, -24), Vector3(12, 1.4, 10), Color(0.88, 0.76, 0.48))
+	_add_box(root, Vector3(0, -4.5, 0), Vector3(98, 1.0, 98), "sand")
+	_add_water(root, Vector3(0, -1.8, 0), Vector3(98, 3.0, 98), Color(0.22, 0.80, 1.0))
+	_add_cyl(root, Vector3(0, -0.8, 12), 18.5, 22.5, 2.4, "sand")
+	_add_cyl(root, Vector3(18, 0.6, -14), 11.5, 14.5, 5.2, "cliff")
+	_add_cyl(root, Vector3(18, 8.6, -14), 2.3, 3.3, 12.0, "stone", Color(1.0, 0.98, 0.94))
+	_add_cyl(root, Vector3(18, 15.2, -14), 2.7, 2.7, 1.6, "autumn", Color(1.0, 0.28, 0.24))
+	_add_waterfall(root, Vector3(13.5, -1.0, -7.2), 3.6, 5.0, -35.0)
+	_add_box(root, Vector3(0, 13.0, -4), Vector3(9.5, 1.2, 9.5), "snow")
+	_add_box(root, Vector3(-16, 0.5, -10), Vector3(12.5, 1.0, 12.5), "sand")
+	_add_box(root, Vector3(-8, 0.6, 0), Vector3(4.5, 0.45, 15.0), "wood", Color.WHITE, Vector3(0, 32, 0))
+	_add_moving_platform(root, Vector3(4, 0.8, 2), Vector3(11, 2.4, -7), 0.78, Vector3(4.8, 0.6, 4.8), "wood")
+	_add_box(root, Vector3(0, 5.5, -24), Vector3(12.5, 1.4, 10.5), "cliff")
+	_add_bounce_mushroom(root, Vector3(0, -0.1, -18), 18.5, Color(0.24, 0.78, 0.96))
 
 	for tp in [Vector3(-12, 0.4, 12), Vector3(10, 0.4, 16), Vector3(-18, 1.0, -13), Vector3(22, 3.2, -10)]:
-		_add_tree(root, tp, Color(0.54, 0.36, 0.18), Color(0.26, 0.76, 0.32), 5.2, "palm")
+		_add_tree(root, tp, "bark", Color(0.45, 0.95, 0.48), 5.4, "palm")
+	_add_boulder(root, Vector3(11, 0.4, 10), 1.5, "cliff")
+	_add_flowers(root, Vector3(-6, 0.4, 14), 10, 6.0)
 
 	_add_flight_pad(root, Vector3(14, 3.2, -10))
 	_add_npc(root, result, "dugger_cove", "Dugger", Vector3(-4, 0.4, 16), Color(0.68, 0.54, 0.36), "dialogue", "", npc_cb)
 	_add_npc(root, result, "clara_cove", "Clara", Vector3(-17, 1.0, -9), Color(0.46, 0.86, 0.68), "clara_secret", "turnip", npc_cb)
 	_add_portal(root, result, Vector3(0, 0.4, 24), "whispering_spire", "start", Color(0.76, 0.42, 1.0), portal_cb, "Back to Spire")
 
-	# 5 Star Shards + 5 Glimps (=6th!) + 30 Sun Chimes
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_dock", Vector3(18, 4.6, -14), "Lighthouse Base Shard!")
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_sky", Vector3(0, 15.0, -4), "Sky Cloud Shard!")
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_cove", Vector3(-16, 2.6, -12), "Pirate Isle Shard!")
@@ -416,33 +518,32 @@ static func _build_sunlit_cove(root: Node3D, result: Dictionary, portal_cb: Call
 
 
 # -------------------------------------------------------------------------
-# 4. MOSSFANG MARSH (Swamp, Giant Lily Pads, Toxic Pools & Beetle Form)
+# 4. MOSSFANG MARSH (Misty Swamp, Lily Pads, Bounce Mushrooms & Firefly Glow)
 # -------------------------------------------------------------------------
 static func _build_mossfang_marsh(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.6, 18)
-	# Toxic swamp floor & glowing emerald mire
-	_add_box(root, Vector3(0, -2.4, 0), Vector3(88, 1.0, 88), Color(0.14, 0.24, 0.16))
-	_add_water(root, Vector3(0, -1.0, 0), Vector3(88, 1.6, 88), Color(0.28, 0.78, 0.24), true)
-	# Safe mossy islands & giant lily pads
-	_add_cyl(root, Vector3(0, -0.4, 16), 11, 13, 1.6, Color(0.28, 0.52, 0.28))
-	_add_cyl(root, Vector3(-16, -0.2, 4), 7, 8, 1.4, Color(0.30, 0.56, 0.26))
-	_add_cyl(root, Vector3(16, -0.2, 2), 7, 8, 1.4, Color(0.30, 0.56, 0.26))
-	_add_cyl(root, Vector3(0, 0.2, -16), 11, 12, 2.2, Color(0.34, 0.44, 0.34))
-	# Giant lily pad stepping stones
+	_add_box(root, Vector3(0, -2.4, 0), Vector3(92, 1.0, 92), "moss", Color(0.45, 0.52, 0.42))
+	_add_water(root, Vector3(0, -1.0, 0), Vector3(92, 1.6, 92), Color(0.38, 0.94, 0.30), true)
+	_add_cyl(root, Vector3(0, -0.4, 16), 11.5, 13.5, 1.6, "moss")
+	_add_cyl(root, Vector3(-16, -0.2, 4), 7.5, 8.5, 1.4, "moss")
+	_add_cyl(root, Vector3(16, -0.2, 2), 7.5, 8.5, 1.4, "moss")
+	_add_cyl(root, Vector3(0, 0.2, -16), 11.5, 12.5, 2.2, "stone", Color(0.76, 0.88, 0.72))
 	for lp in [Vector3(0, -0.1, 4), Vector3(-8, 0.0, 8), Vector3(8, 0.0, 8), Vector3(-8, 0.1, -6), Vector3(8, 0.1, -6), Vector3(0, 0.2, -4)]:
-		_add_cyl(root, lp, 3.2, 3.0, 0.45, Color(0.20, 0.72, 0.32))
-	# Elevated ancient ruin tower
-	_add_box(root, Vector3(0, 4.2, -26), Vector3(10, 8.4, 8), Color(0.36, 0.42, 0.38))
-	_add_box(root, Vector3(0, 2.0, -19), Vector3(5.0, 0.8, 10.0), Color(0.42, 0.48, 0.42), Vector3(26, 0, 0))
+		_add_cyl(root, lp, 3.3, 3.1, 0.45, "grass", Color(0.48, 0.92, 0.44))
+	_add_box(root, Vector3(0, 4.2, -26), Vector3(10.5, 8.4, 8.5), "stone", Color(0.70, 0.82, 0.68))
+	_add_box(root, Vector3(0, 2.0, -19), Vector3(5.2, 0.8, 10.0), "stone", Color(0.76, 0.86, 0.74), Vector3(26, 0, 0))
+	_add_bounce_mushroom(root, Vector3(-16, 0.5, 0), 18.0, Color(0.66, 0.32, 0.96))
+	_add_waterfall(root, Vector3(0, 0.2, -21.5), 3.6, 8.0, 0.0, Color(0.44, 0.92, 0.42))
+	for lp in [Vector3(-5,0.4,13), Vector3(5,0.4,13), Vector3(-5,1.3,-16), Vector3(5,1.3,-16)]:
+		_add_lantern(root, lp, Color(0.65, 1.0, 0.42))
 
 	for tp in [Vector3(-19, 0.4, 6), Vector3(19, 0.4, 5), Vector3(-9, 0.4, -18), Vector3(9, 0.4, -18)]:
-		_add_tree(root, tp, Color(0.28, 0.22, 0.18), Color(0.32, 0.58, 0.28), 4.6, "round")
+		_add_tree(root, tp, "bark", Color(0.55, 0.86, 0.48), 4.8, "round")
 
 	_add_npc(root, result, "thornwick_marsh", "Thornwick", Vector3(-4, 0.4, 14), Color(0.56, 0.28, 0.88), "thornwick_beetle", "", npc_cb)
 	_add_npc(root, result, "clara_marsh", "Clara", Vector3(16, 0.5, 2), Color(0.46, 0.86, 0.68), "clara_secret", "pancakes", npc_cb)
 	_add_portal(root, result, Vector3(0, 0.4, 23), "whispering_spire", "start", Color(0.76, 0.42, 1.0), portal_cb, "Back to Spire")
 
-	# 5 Star Shards + 5 Glimps + 30 Sun Chimes + 2 Mystic Coins (enough for Thornwick!)
 	CollectibleItem.spawn(root, "shard", "mossfang_marsh", "s_west", Vector3(-16, 2.2, 4), "West Bog Shard!")
 	CollectibleItem.spawn(root, "shard", "mossfang_marsh", "s_east", Vector3(16, 2.2, 6), "East Lily Shard!")
 	CollectibleItem.spawn(root, "shard", "mossfang_marsh", "s_center", Vector3(0, 2.2, -4), "Sunken Lily Shard!")
@@ -464,51 +565,51 @@ static func _build_mossfang_marsh(root: Node3D, result: Dictionary, portal_cb: C
 
 
 # -------------------------------------------------------------------------
-# 5. FROSTBELL PEAK (Alpine Snow, Slippery Ice, Giant Snowman & Flight Pad)
+# 5. FROSTBELL PEAK (Alpine Snow, Crystal Ice, Moving Sled Platform & Snowman)
 # -------------------------------------------------------------------------
 static func _build_frostbell_peak(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.6, 20)
-	# Snowy valley base
-	_add_cyl(root, Vector3(0, -1, 4), 30, 34, 2.0, Color(0.92, 0.96, 1.0))
+	_add_cyl(root, Vector3(0, -1, 4), 31, 35, 2.0, "snow")
+	_add_cliff_ring(root, Vector3(0, -1.0, -4), 33, 12.0, 9, "cliff", Color(0.84, 0.90, 0.98))
 	# Giant cheerful snowman landmark!
 	var sm_pos := Vector3(0, 0.0, -4)
 	for info in [[0.0, 4.6], [5.8, 3.2], [9.8, 2.1]]:
 		var sp := MeshInstance3D.new()
 		var smesh := SphereMesh.new()
-		smesh.radius = info[1]
-		smesh.height = info[1] * 2.0
+		smesh.radius = info[1]; smesh.height = info[1] * 2.0
 		sp.mesh = smesh
-		sp.material_override = _mat(Color(0.96, 0.98, 1.0), 0.78)
+		sp.material_override = TextureFactory.get_material("snow", Color.WHITE, Vector3(2.2, 2.2, 2.2), 0.72)
 		sp.position = sm_pos + Vector3(0, info[0] + info[1] * 0.75, 0)
 		root.add_child(sp)
-	# Snowman carrot nose & top hat
 	var nose := MeshInstance3D.new()
 	var nm := CylinderMesh.new()
 	nm.top_radius = 0.08; nm.bottom_radius = 0.42; nm.height = 1.6
 	nose.mesh = nm; nose.rotation_degrees = Vector3(90, 0, 0)
-	nose.material_override = _mat(Color(1.0, 0.48, 0.12))
+	var nmat := StandardMaterial3D.new(); nmat.albedo_color = Color(1.0, 0.46, 0.12)
+	nose.material_override = nmat
 	nose.position = sm_pos + Vector3(0, 11.4, 2.2)
 	root.add_child(nose)
-	_add_cyl(root, sm_pos + Vector3(0, 13.6, 0), 1.6, 1.6, 2.4, Color(0.18, 0.22, 0.30))
+	_add_cyl(root, sm_pos + Vector3(0, 13.6, 0), 1.65, 1.65, 2.4, "stone", Color(0.24, 0.28, 0.42))
 
-	# Slippery icy ramps & frozen lake
 	_add_ice(root, Vector3(-16, 0.1, 4), Vector3(14, 0.6, 18))
 	_add_ice(root, Vector3(16, 0.1, 4), Vector3(14, 0.6, 18))
-	_add_box(root, Vector3(0, 4.2, -22), Vector3(18, 8.4, 12), Color(0.84, 0.92, 0.98))
-	_add_ice(root, Vector3(-10, 2.2, -12), Vector3(5.5, 0.7, 14.0), Vector3(24, 0, 0))
-	_add_box(root, Vector3(10, 2.2, -12), Vector3(5.5, 0.7, 14.0), Color(0.80, 0.88, 0.96), Vector3(24, 0, 0))
-	_add_box(root, Vector3(16, 5.2, -4), Vector3(7, 0.9, 7), Color(0.82, 0.94, 1.0))
+	_add_box(root, Vector3(0, 4.2, -22), Vector3(18.5, 8.4, 12.5), "snow")
+	_add_ice(root, Vector3(-10, 2.2, -12), Vector3(5.6, 0.7, 14.0), Vector3(24, 0, 0))
+	_add_box(root, Vector3(10, 2.2, -12), Vector3(5.6, 0.7, 14.0), "stone", Color(0.88, 0.92, 1.0), Vector3(24, 0, 0))
+	_add_moving_platform(root, Vector3(16, 1.6, -4), Vector3(16, 5.4, -4), 0.95, Vector3(6.2, 0.85, 6.2), "ice", Color.WHITE)
+	_add_lantern(root, Vector3(-6, 8.4, -18), Color(0.58, 0.92, 1.0))
+	_add_lantern(root, Vector3(6, 8.4, -18), Color(0.58, 0.92, 1.0))
 
 	for tp in [Vector3(-22, 0, 14), Vector3(22, 0, 14), Vector3(-20, 0, -10), Vector3(20, 0, -14)]:
-		_add_tree(root, tp, Color(0.42, 0.28, 0.18), Color(0.18, 0.52, 0.44), 4.6, "pine")
+		_add_tree(root, tp, "bark", Color(0.32, 0.76, 0.68), 4.8, "pine")
 
-	_add_flight_pad(root, Vector3(16, 5.8, -4))
+	_add_flight_pad(root, Vector3(16, 6.2, -12))
+	_add_box(root, Vector3(16, 5.6, -12), Vector3(6.8, 0.8, 6.8), "snow")
 	_add_npc(root, result, "clara_snow", "Clara", Vector3(-16, 0.5, 10), Color(0.46, 0.86, 0.68), "clara_secret", "ducks", npc_cb)
 	_add_portal(root, result, Vector3(0, 0.0, 26), "whispering_spire", "start", Color(0.76, 0.42, 1.0), portal_cb, "Back to Spire")
 
-	# 5 Star Shards + 5 Glimps + 30 Sun Chimes
 	CollectibleItem.spawn(root, "shard", "frostbell_peak", "s_west", Vector3(-16, 2.2, 2), "Frozen Rink Shard!")
-	CollectibleItem.spawn(root, "shard", "frostbell_peak", "s_east", Vector3(16, 7.6, -4), "Sky Pad Ledge Shard!")
+	CollectibleItem.spawn(root, "shard", "frostbell_peak", "s_east", Vector3(16, 7.6, -12), "Sky Pad Ledge Shard!")
 	CollectibleItem.spawn(root, "shard", "frostbell_peak", "s_ridge", Vector3(0, 10.2, -22), "Summit Bell Shard!")
 	CollectibleItem.spawn(root, "shard", "frostbell_peak", "s_hat", Vector3(0, 16.5, -4), "Snowman Hat Shard!")
 	_add_switch(root, Vector3(6, 8.4, -22), "frostbell_peak", "s_switch", Vector3(-6, 10.2, -22), "Alpine Switch Shard!")
@@ -522,42 +623,41 @@ static func _build_frostbell_peak(root: Node3D, result: Dictionary, portal_cb: C
 	_add_chime_line(root, "frostbell_peak", Vector3(-5, 9.8, -20), Vector3(2.0, 0, 0), 6, "top")
 	CollectibleItem.spawn(root, "hollow", "frostbell_peak", "h1", Vector3(0, 1.6, 11))
 	CollectibleItem.spawn(root, "coin", "frostbell_peak", "c1", Vector3(18, 1.6, 10))
-	CollectibleItem.spawn(root, "wind", "frostbell_peak", "w1", Vector3(13, 6.8, -4))
+	CollectibleItem.spawn(root, "wind", "frostbell_peak", "w1", Vector3(13, 6.8, -12))
 	_add_enemy(root, Vector3(0, 0.2, 12), 4.6, 4.2)
 	_add_enemy(root, Vector3(0, 8.6, -22), 5.0, 4.2)
 
 
 # -------------------------------------------------------------------------
-# 6. SKYROOT CANOPY (Giant Autumn Tree, Spiral Bridges & Flight Rings)
+# 6. SKYROOT CANOPY (Colossal Autumn Tree, Spiral Bridges, Waterfall & Mushrooms)
 # -------------------------------------------------------------------------
 static func _build_skyroot_canopy(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.6, 18)
-	# Forest floor & colossal Skyroot trunk
-	_add_cyl(root, Vector3(0, -1, 0), 28, 32, 2.0, Color(0.56, 0.36, 0.18))
-	_add_cyl(root, Vector3(0, 12, 0), 6.2, 8.0, 26.0, Color(0.46, 0.26, 0.14))
-	_add_cyl(root, Vector3(0, 26.5, 0), 16.0, 12.0, 5.0, Color(0.88, 0.44, 0.16))
-	# Spiraling wooden branches climbing the giant tree!
+	_add_cyl(root, Vector3(0, -1, 0), 29, 33, 2.0, "grass", Color(0.86, 0.72, 0.42))
+	_add_cyl(root, Vector3(0, 12, 0), 6.2, 8.2, 26.0, "bark")
+	_add_cyl(root, Vector3(0, 26.5, 0), 16.5, 12.2, 5.2, "autumn")
+	_add_waterfall(root, Vector3(0, 0.0, 7.6), 3.2, 14.0, 0.0, Color(1.0, 0.82, 0.42))
 	var step_count := 10
 	for i in range(step_count):
 		var ang := float(i) * 0.62
 		var h := 2.2 + float(i) * 2.35
-		var pos := Vector3(cos(ang) * 11.2, h, sin(ang) * 11.2)
-		_add_box(root, pos, Vector3(6.2, 0.85, 5.2), Color(0.68, 0.44, 0.22), Vector3(0, -rad_to_deg(ang), 0))
+		var pos := Vector3(cos(ang) * 11.4, h, sin(ang) * 11.4)
+		_add_box(root, pos, Vector3(6.4, 0.85, 5.4), "wood", Color(1.0, 0.86, 0.62), Vector3(0, -rad_to_deg(ang), 0))
 		if i % 2 == 0:
 			CollectibleItem.spawn(root, "chime", "skyroot_canopy", "sp_%d" % i, pos + Vector3(0, 1.6, 0))
-	# Canopy floating platforms
-	_add_box(root, Vector3(-16, 10, -10), Vector3(7, 1.0, 7), Color(0.92, 0.56, 0.22))
-	_add_box(root, Vector3(16, 14, -10), Vector3(7, 1.0, 7), Color(0.92, 0.56, 0.22))
+	_add_box(root, Vector3(-16, 10, -10), Vector3(7.2, 1.0, 7.2), "autumn")
+	_add_box(root, Vector3(16, 14, -10), Vector3(7.2, 1.0, 7.2), "autumn")
+	_add_bounce_mushroom(root, Vector3(-12, 0.0, -4), 21.0, Color(1.0, 0.56, 0.16))
+	_add_moving_platform(root, Vector3(16, 14.0, -4), Vector3(9, 22.0, -2), 0.72, Vector3(5.0, 0.8, 5.0), "autumn")
 
 	_add_flight_pad(root, Vector3(0, 0.0, 13))
 	_add_npc(root, result, "thornwick_canopy", "Thornwick", Vector3(-6, 0.0, 15), Color(0.56, 0.28, 0.88), "thornwick_cloud", "", npc_cb)
 	_add_portal(root, result, Vector3(0, 0.0, 23), "whispering_spire", "start", Color(0.76, 0.42, 1.0), portal_cb, "Back to Spire")
 
-	# 5 Star Shards + 5 Glimps + 30 Sun Chimes
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_west", Vector3(-16, 12.2, -10), "Amber Branch Shard!")
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_east", Vector3(16, 16.2, -10), "Sunleaf Shard!")
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_crown", Vector3(0, 30.8, 0), "Skyroot Crown Shard!")
-	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_mid", Vector3(11.2, 13.8, 0), "Spiral Perch Shard!")
+	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_mid", Vector3(11.4, 13.8, 0), "Spiral Perch Shard!")
 	_add_switch(root, Vector3(10, 0.0, 12), "skyroot_canopy", "s_switch", Vector3(-10, 2.4, 12), "Root Switch Shard!")
 	var g_pos := [Vector3(-12, 1.8, 8), Vector3(12, 1.8, 8), Vector3(-16, 12.0, -10), Vector3(16, 16.0, -10), Vector3(6, 30.6, 0)]
 	for i in range(5):
@@ -575,45 +675,43 @@ static func _build_skyroot_canopy(root: Node3D, result: Dictionary, portal_cb: C
 
 
 # -------------------------------------------------------------------------
-# 7. VEXA'S QUIZ TOWER (Board-Game Trivia Floor)
+# 7. VEXA'S QUIZ TOWER (Glowing Board-Game Trivia Floor)
 # -------------------------------------------------------------------------
 static func _build_quiz_tower(root: Node3D, result: Dictionary, portal_cb: Callable, _npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.6, 10)
-	_add_cyl(root, Vector3(0, -1, 0), 18, 20, 2.0, Color(0.28, 0.16, 0.42))
-	# Glowing checkerboard quiz tiles
+	_add_cyl(root, Vector3(0, -1, 0), 19, 21, 2.0, "spire_floor")
 	for gx in range(-2, 3):
 		for gz in range(-2, 3):
-			var c := Color(0.92, 0.72, 0.18) if (gx + gz) % 2 == 0 else Color(0.46, 0.22, 0.68)
-			_add_box(root, Vector3(gx * 3.8, 0.05, gz * 3.8), Vector3(3.4, 0.18, 3.4), c, Vector3.ZERO, 0.35)
+			var c := Color(1.0, 0.80, 0.22) if (gx + gz) % 2 == 0 else Color(0.62, 0.28, 0.88)
+			_add_box(root, Vector3(gx * 3.8, 0.05, gz * 3.8), Vector3(3.4, 0.22, 3.4), "stone", c, Vector3.ZERO, 0.35)
+	for lp in [Vector3(-12,0,-12), Vector3(12,0,-12), Vector3(-12,0,12), Vector3(12,0,12)]:
+		_add_lantern(root, lp, Color(1.0, 0.42, 0.94))
 	_add_portal(root, result, Vector3(0, 0.0, 13), "whispering_spire", "start", Color(0.76, 0.42, 1.0), portal_cb, "Back to Spire")
 	CollectibleItem.spawn(root, "berry", "", "", Vector3(-6, 1.4, 8))
 	CollectibleItem.spawn(root, "seeds", "", "", Vector3(6, 1.4, 8))
 
 
 # -------------------------------------------------------------------------
-# 8. SPIRE ROOFTOP (Final Boss Arena against Lady Vexa)
+# 8. SPIRE ROOFTOP (Dramatic Final Boss Arena against Lady Vexa)
 # -------------------------------------------------------------------------
 static func _build_spire_rooftop(root: Node3D, result: Dictionary, boss_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.6, 14)
-	_add_cyl(root, Vector3(0, -1, 0), 22, 24, 2.0, Color(0.28, 0.26, 0.38))
-	# Battlements around roof edge
+	_add_cyl(root, Vector3(0, -1, 0), 23, 25, 2.0, "spire_floor")
 	for i in range(12):
 		var a := float(i) * TAU / 12.0
-		_add_box(root, Vector3(cos(a) * 20.5, 1.2, sin(a) * 20.5), Vector3(3.0, 2.6, 1.8), Color(0.36, 0.32, 0.46), Vector3(0, -rad_to_deg(a) + 90, 0))
-	# Refill pickups around arena
+		_add_box(root, Vector3(cos(a) * 21.0, 1.2, sin(a) * 21.0), Vector3(3.2, 2.8, 1.9), "stone", Color(0.78, 0.72, 0.92), Vector3(0, -rad_to_deg(a) + 90, 0))
+		if i % 3 == 0:
+			_add_lantern(root, Vector3(cos(a) * 18.0, 0.0, sin(a) * 18.0), Color(0.95, 0.36, 1.0))
 	for i in range(4):
 		var a := float(i) * TAU / 4.0 + 0.4
-		var p := Vector3(cos(a) * 14.0, 1.3, sin(a) * 14.0)
-		CollectibleItem.spawn(root, "seeds" if i % 2 == 0 else "aegis", "", "", p)
+		CollectibleItem.spawn(root, "seeds" if i % 2 == 0 else "aegis", "", "", Vector3(cos(a) * 14.0, 1.3, sin(a) * 14.0))
 		CollectibleItem.spawn(root, "berry", "", "", Vector3(cos(a + 0.35) * 14.0, 1.3, sin(a + 0.35) * 14.0))
 
-	# Great Glimp Beacon in the center
 	var beacon := WorldEntities.GlimpBeacon.new()
 	beacon.position = Vector3(0, 0, 0)
 	root.add_child(beacon)
 	result["beacon"] = beacon
 
-	# Lady Vexa Boss
 	var boss := BossVexa.new()
 	boss.position = Vector3(0, 4.5, -10)
 	if boss_cb.is_valid():
