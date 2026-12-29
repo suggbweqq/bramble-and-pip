@@ -13,16 +13,16 @@ static func _hash2(x: int, y: int, seed_v: int) -> float:
 
 
 static func _smooth_noise(u: float, v: float, period: int, seed_v: int) -> float:
-	var fx := u * period
-	var fy := v * period
-	var x0 := int(floor(fx)) % period
-	var y0 := int(floor(fy)) % period
+	var fx: float = u * float(period)
+	var fy: float = v * float(period)
+	var x0: int = int(floorf(fx)) % period
+	var y0: int = int(floorf(fy)) % period
 	if x0 < 0: x0 += period
 	if y0 < 0: y0 += period
-	var x1 := (x0 + 1) % period
-	var y1 := (y0 + 1) % period
-	var tx := fx - floor(fx)
-	var ty := fy - floor(fy)
+	var x1: int = (x0 + 1) % period
+	var y1: int = (y0 + 1) % period
+	var tx: float = fx - floorf(fx)
+	var ty: float = fy - floorf(fy)
 	tx = tx * tx * (3.0 - 2.0 * tx)
 	ty = ty * ty * (3.0 - 2.0 * ty)
 	var a := _hash2(x0, y0, seed_v)
