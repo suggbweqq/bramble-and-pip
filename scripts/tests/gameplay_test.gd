@@ -418,11 +418,12 @@ func _test_v25_polish_and_fixes() -> void:
 	var cliff_cyls := 0
 	var skinny_boxes := 0
 	for c in cv.get_children():
-		if c is StaticBody3D and c.get_child_count() > 0:
+		if c is StaticBody3D and c.get_child_count() >= 2:
 			var cs := c.get_child(0) as CollisionShape3D
-			if cs != null and cs.shape is CylinderShape3D:
-				var cy := cs.shape as CylinderShape3D
-				if cy.height >= 4.0 and cy.radius >= 3.0:
+			var mi := c.get_child(1) as MeshInstance3D
+			if mi != null and mi.mesh is CylinderMesh and cs != null and (cs.shape is CylinderShape3D or cs.shape is ConvexPolygonShape3D):
+				var cm := mi.mesh as CylinderMesh
+				if cm.height >= 4.0 and maxf(cm.top_radius, cm.bottom_radius) >= 3.0:
 					cliff_cyls += 1
 			elif cs != null and cs.shape is BoxShape3D:
 				var bs := cs.shape as BoxShape3D

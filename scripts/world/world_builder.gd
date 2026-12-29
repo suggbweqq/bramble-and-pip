@@ -139,7 +139,16 @@ static func _add_cyl(root: Node3D, pos: Vector3, r_top: float, r_bot: float, h: 
 	mi.material_override = TextureFactory.get_material(tex, tint, Vector3(0.16 * maxf(1.0, r_bot * 2.0), 0.18 * h, 0.16 * maxf(1.0, r_bot * 2.0)), rough)
 	var cs := CollisionShape3D.new()
 	if absf(r_top - r_bot) > 0.35:
-		cs.shape = cm.create_convex_shape(true, true)
+		var pts := PackedVector3Array()
+		var segs := 16
+		var hy := h * 0.5
+		for i in range(segs):
+			var a := float(i) * TAU / float(segs)
+			pts.append(Vector3(cos(a) * r_top, hy, sin(a) * r_top))
+			pts.append(Vector3(cos(a) * r_bot, -hy, sin(a) * r_bot))
+		var cvx := ConvexPolygonShape3D.new()
+		cvx.points = pts
+		cs.shape = cvx
 	else:
 		var cy := CylinderShape3D.new()
 		cy.radius = maxf(r_top, r_bot)
