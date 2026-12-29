@@ -29,6 +29,7 @@ REQUIRED_FILES = [
     "scripts/world/projectile.gd",
     "scripts/world/boss_vexa.gd",
     "scripts/ui/hud.gd",
+    "scripts/ui/ui_style.gd",
     "scripts/ui/touch_controls.gd",
     "scripts/ui/dialogue_box.gd",
     "scripts/ui/quiz_overlay.gd",

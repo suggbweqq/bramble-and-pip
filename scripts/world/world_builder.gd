@@ -18,43 +18,43 @@ static func build_zone(root: Node3D, zone_id: String, boss_cb: Callable = Callab
 
 	match zone_id:
 		"clover_valley":
-			_setup_env(root, Color(0.32, 0.72, 1.0), Color(0.76, 0.92, 1.0), Color(1.0, 0.97, 0.86), 1.32, 0.0035)
+			_setup_env(root, Color(0.18, 0.48, 0.80), Color(0.50, 0.70, 0.86), Color(1.0, 0.94, 0.82), 0.92, 0.0028)
 			_add_clouds(root, 18.0, 5)
 			WorldEntities.AmbientFX.create(root, "pollen", 26.0)
 			_build_clover_valley(root, result, portal_cb, npc_cb)
 		"whispering_spire":
-			_setup_env(root, Color(0.26, 0.38, 0.64), Color(0.46, 0.56, 0.78), Color(1.0, 0.90, 0.72), 1.22, 0.0055)
+			_setup_env(root, Color(0.16, 0.24, 0.46), Color(0.32, 0.40, 0.60), Color(1.0, 0.88, 0.70), 0.88, 0.0042)
 			_add_clouds(root, 24.0, 4)
 			WorldEntities.AmbientFX.create(root, "pollen", 28.0)
 			_build_whispering_spire(root, result, portal_cb, npc_cb)
 		"sunlit_cove":
-			_setup_env(root, Color(0.22, 0.72, 1.0), Color(0.68, 0.94, 1.0), Color(1.0, 0.96, 0.80), 1.38, 0.003)
+			_setup_env(root, Color(0.14, 0.48, 0.82), Color(0.46, 0.72, 0.88), Color(1.0, 0.93, 0.78), 0.94, 0.0024)
 			_add_clouds(root, 20.0, 6)
 			_build_sunlit_cove(root, result, portal_cb, npc_cb)
 		"mossfang_marsh":
-			_setup_env(root, Color(0.20, 0.38, 0.30), Color(0.34, 0.52, 0.38), Color(0.84, 1.0, 0.78), 1.02, 0.010)
+			_setup_env(root, Color(0.12, 0.26, 0.20), Color(0.22, 0.36, 0.26), Color(0.76, 0.94, 0.72), 0.78, 0.0075)
 			WorldEntities.AmbientFX.create(root, "fireflies", 30.0)
 			_build_mossfang_marsh(root, result, portal_cb, npc_cb)
 		"frostbell_peak":
-			_setup_env(root, Color(0.46, 0.74, 0.98), Color(0.84, 0.92, 1.0), Color(0.96, 0.98, 1.0), 1.25, 0.005)
+			_setup_env(root, Color(0.22, 0.44, 0.74), Color(0.56, 0.68, 0.84), Color(0.90, 0.94, 1.0), 0.82, 0.0038)
 			_add_clouds(root, 22.0, 5)
 			WorldEntities.AmbientFX.create(root, "snow", 30.0)
 			_build_frostbell_peak(root, result, portal_cb, npc_cb)
 		"skyroot_canopy":
-			_setup_env(root, Color(0.94, 0.58, 0.30), Color(0.98, 0.80, 0.52), Color(1.0, 0.88, 0.64), 1.30, 0.004)
+			_setup_env(root, Color(0.68, 0.38, 0.20), Color(0.76, 0.56, 0.34), Color(1.0, 0.84, 0.58), 0.90, 0.0030)
 			_add_clouds(root, 24.0, 5)
 			WorldEntities.AmbientFX.create(root, "leaves", 28.0)
 			_build_skyroot_canopy(root, result, portal_cb, npc_cb)
 		"quiz_tower":
-			_setup_env(root, Color(0.20, 0.12, 0.34), Color(0.36, 0.20, 0.50), Color(1.0, 0.86, 0.68), 1.10, 0.007)
+			_setup_env(root, Color(0.14, 0.08, 0.26), Color(0.26, 0.14, 0.38), Color(0.96, 0.84, 0.66), 0.82, 0.0050)
 			WorldEntities.AmbientFX.create(root, "fireflies", 18.0)
 			_build_quiz_tower(root, result, portal_cb, npc_cb)
 		"spire_rooftop":
-			_setup_env(root, Color(0.12, 0.08, 0.26), Color(0.36, 0.18, 0.52), Color(0.92, 0.82, 1.0), 1.20, 0.006)
+			_setup_env(root, Color(0.08, 0.05, 0.20), Color(0.24, 0.12, 0.38), Color(0.88, 0.78, 1.0), 0.90, 0.0045)
 			WorldEntities.AmbientFX.create(root, "pollen", 22.0)
 			_build_spire_rooftop(root, result, boss_cb, npc_cb)
 		_:
-			_setup_env(root, Color(0.32, 0.72, 1.0), Color(0.76, 0.92, 1.0), Color(1.0, 0.97, 0.86), 1.32, 0.0035)
+			_setup_env(root, Color(0.18, 0.48, 0.80), Color(0.50, 0.70, 0.86), Color(1.0, 0.94, 0.82), 0.92, 0.0028)
 			_build_clover_valley(root, result, portal_cb, npc_cb)
 	return result
 
@@ -72,15 +72,16 @@ static func _setup_env(root: Node3D, sky_top: Color, sky_hor: Color, sun_col: Co
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = sky_hor
-	env.ambient_light_energy = 0.56
+	env.ambient_light_color = sky_hor.darkened(0.22)
+	env.ambient_light_energy = 0.32
 	env.fog_enabled = true
-	env.fog_light_color = sky_hor
+	env.fog_light_color = sky_hor.darkened(0.12)
 	env.fog_density = fog_dens
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_bloom = 0.18
+	env.tonemap_exposure = GameState.brightness
+	env.glow_enabled = false
+	env.glow_intensity = 0.16
+	env.glow_bloom = 0.0
 	we.environment = env
 	root.add_child(we)
 
@@ -475,7 +476,7 @@ static func _build_sunlit_cove(root: Node3D, result: Dictionary, portal_cb: Call
 	result["spawns"]["start"] = Vector3(0, 1.6, 18)
 	_add_box(root, Vector3(0, -4.5, 0), Vector3(98, 1.0, 98), "sand")
 	_add_water(root, Vector3(0, -1.8, 0), Vector3(98, 3.0, 98), Color(0.22, 0.80, 1.0))
-	_add_cyl(root, Vector3(0, -0.8, 12), 18.5, 22.5, 2.4, "sand")
+	_add_cyl(root, Vector3(0, -0.8, 12), 18.5, 22.5, 2.4, "sand", Color(0.88, 0.82, 0.72))
 	_add_cyl(root, Vector3(18, 0.6, -14), 11.5, 14.5, 5.2, "cliff")
 	_add_cyl(root, Vector3(18, 8.6, -14), 2.3, 3.3, 12.0, "stone", Color(1.0, 0.98, 0.94))
 	_add_cyl(root, Vector3(18, 15.2, -14), 2.7, 2.7, 1.6, "autumn", Color(1.0, 0.28, 0.24))
@@ -570,7 +571,7 @@ static func _build_mossfang_marsh(root: Node3D, result: Dictionary, portal_cb: C
 # -------------------------------------------------------------------------
 static func _build_frostbell_peak(root: Node3D, result: Dictionary, portal_cb: Callable, npc_cb: Callable) -> void:
 	result["spawns"]["start"] = Vector3(0, 1.6, 20)
-	_add_cyl(root, Vector3(0, -1, 4), 31, 35, 2.0, "snow")
+	_add_cyl(root, Vector3(0, -1, 4), 31, 35, 2.0, "snow", Color(0.78, 0.84, 0.92))
 	_add_cliff_ring(root, Vector3(0, -1.0, -4), 33, 12.0, 9, "cliff", Color(0.84, 0.90, 0.98))
 	# Giant cheerful snowman landmark!
 	var sm_pos := Vector3(0, 0.0, -4)

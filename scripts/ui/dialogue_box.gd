@@ -26,16 +26,7 @@ func _ready() -> void:
 	panel.offset_right = -48
 	panel.offset_top = -188
 	panel.offset_bottom = -26
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.11, 0.22, 0.94)
-	st.border_color = Color(1.0, 0.84, 0.28)
-	st.set_border_width_all(3)
-	st.set_corner_radius_all(18)
-	st.content_margin_left = 24
-	st.content_margin_right = 24
-	st.content_margin_top = 16
-	st.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel", st)
+	panel.add_theme_stylebox_override("panel", UIStyle.glass_panel(UIStyle.BG_DARK, UIStyle.GOLD, 22, 26, 18, 16))
 	root.add_child(panel)
 
 	var vb := VBoxContainer.new()

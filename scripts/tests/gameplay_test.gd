@@ -23,6 +23,7 @@ func _ready() -> void:
 	await _test_v2_visuals_and_gimmicks()
 	_test_v21_settings_camera_and_physics()
 	_test_v22_npcs_and_optimizations()
+	_test_v23_brightness_and_ui()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -254,3 +255,16 @@ func _test_v22_npcs_and_optimizations() -> void:
 	add_child(bolt)
 	_assert(bolt.is_in_group("enemy_bolts"), "Enemy bolts tagged for cleanup on boss defeat")
 	bolt.free()
+
+
+func _test_v23_brightness_and_ui() -> void:
+	_assert(GameState.brightness <= 0.95 and GameState.brightness >= 0.70, "Balanced default brightness avoids mobile glare (%.2f)" % GameState.brightness)
+	GameState.brightness = 0.80
+	GameState.save_game()
+	GameState.brightness = 1.15
+	var loaded := GameState.load_game()
+	_assert(loaded and absf(GameState.brightness - 0.80) < 0.01, "Brightness setting persists across save/load")
+	GameState.brightness = 0.90
+	_assert(GameState.button_scale_factor() >= 1.30, "LARGE default button scale is extra big (%.2f)" % GameState.button_scale_factor())
+	var gp := UIStyle.glass_panel()
+	_assert(gp != null and gp.corner_radius_top_left >= 20, "UIStyle glass panel builds modern rounded style")

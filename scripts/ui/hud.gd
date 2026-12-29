@@ -33,17 +33,8 @@ func _ready() -> void:
 	refresh()
 
 
-func _pill_style(bg: Color, border: Color = Color(1, 1, 1, 0.22)) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(14)
-	s.content_margin_left = 12
-	s.content_margin_right = 12
-	s.content_margin_top = 6
-	s.content_margin_bottom = 6
-	return s
+func _pill_style(bg: Color, border: Color = Color(1.0, 0.86, 0.42, 0.42)) -> StyleBoxFlat:
+	return UIStyle.pill_badge(bg, border, 16)
 
 
 func _build_ui() -> void:

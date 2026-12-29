@@ -29,16 +29,7 @@ func _ready() -> void:
 	panel.offset_right = 300
 	panel.offset_top = -230
 	panel.offset_bottom = 230
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.10, 0.14, 0.28, 0.96)
-	st.border_color = Color(1.0, 0.84, 0.30)
-	st.set_border_width_all(3)
-	st.set_corner_radius_all(20)
-	st.content_margin_left = 24
-	st.content_margin_right = 24
-	st.content_margin_top = 18
-	st.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", st)
+	panel.add_theme_stylebox_override("panel", UIStyle.glass_panel(UIStyle.BG_DARK, UIStyle.GOLD_SOFT, 24, 28, 20, 18))
 	root.add_child(panel)
 
 	var vb := VBoxContainer.new()
@@ -117,8 +108,9 @@ func _ready() -> void:
 func _btn(txt: String) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(0, 46)
 	b.add_theme_font_size_override("font_size", 16)
+	UIStyle.style_button(b, UIStyle.SLATE, UIStyle.GOLD_SOFT, 14, 6)
 	return b
 
 

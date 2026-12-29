@@ -125,7 +125,8 @@ var chime_combo: int = 0
 
 # Persistent player settings
 var graphics_quality: String = "high" # low, medium, high
-var camera_sensitivity: float = 1.0   # 0.5 .. 1.8
+var camera_sensitivity: float = 1.0   # 0.6 .. 1.8
+var brightness: float = 0.90          # 0.70 .. 1.20 (prevents mobile glare!)
 var invert_y: bool = false
 var auto_follow_cam: bool = true
 var button_size: String = "large"     # normal, large, xl
@@ -157,11 +158,15 @@ func apply_graphics_to_root(root_node: Node) -> void:
 		elif node is WorldEnvironment and (node as WorldEnvironment).environment != null:
 			var env := (node as WorldEnvironment).environment
 			env.glow_enabled = glow_on
+			env.glow_intensity = 0.16
+			env.glow_bloom = 0.0
 			env.fog_enabled = fog_on
-			env.adjustment_enabled = (q == "high")
-			if env.adjustment_enabled:
-				env.adjustment_saturation = 1.12
-				env.adjustment_contrast = 1.06
+			env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+			env.tonemap_exposure = clampf(brightness, 0.70, 1.20)
+			env.adjustment_enabled = true
+			env.adjustment_brightness = clampf(brightness, 0.75, 1.15)
+			env.adjustment_contrast = 1.08 if q != "low" else 1.04
+			env.adjustment_saturation = 1.10 if q == "high" else 1.04
 		elif node is Camera3D:
 			(node as Camera3D).far = far_clip
 		elif node is WorldEntities.AmbientFX:
@@ -176,9 +181,9 @@ func vibrate(ms: int) -> void:
 
 func button_scale_factor() -> float:
 	match button_size:
-		"normal": return 1.0
-		"xl": return 1.38
-		_: return 1.22
+		"normal": return 1.12
+		"xl": return 1.48
+		_: return 1.32
 
 
 func _process(delta: float) -> void:
@@ -482,6 +487,7 @@ func save_game() -> void:
 		"settings": {
 			"graphics_quality": graphics_quality,
 			"camera_sensitivity": camera_sensitivity,
+			"brightness": brightness,
 			"invert_y": invert_y,
 			"auto_follow_cam": auto_follow_cam,
 			"button_size": button_size,
@@ -536,7 +542,8 @@ func load_game() -> bool:
 	if d.has("settings") and typeof(d["settings"]) == TYPE_DICTIONARY:
 		var st: Dictionary = d["settings"]
 		graphics_quality = str(st.get("graphics_quality", graphics_quality))
-		camera_sensitivity = clampf(float(st.get("camera_sensitivity", camera_sensitivity)), 0.5, 1.8)
+		camera_sensitivity = clampf(float(st.get("camera_sensitivity", camera_sensitivity)), 0.6, 1.8)
+		brightness = clampf(float(st.get("brightness", brightness)), 0.70, 1.20)
 		invert_y = bool(st.get("invert_y", invert_y))
 		auto_follow_cam = bool(st.get("auto_follow_cam", auto_follow_cam))
 		button_size = str(st.get("button_size", button_size))
