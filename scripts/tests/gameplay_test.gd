@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_boss_and_beacon()
 	_test_quiz_data()
 	await _test_v2_visuals_and_gimmicks()
+	_test_v21_settings_camera_and_physics()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -197,3 +198,43 @@ func _test_v2_visuals_and_gimmicks() -> void:
 	wf._process(0.25)
 	_assert(bm.launch_velocity >= 18.0, "BounceMushroom configured with high impulse")
 	holder.free()
+
+
+func _test_v21_settings_camera_and_physics() -> void:
+	GameState.set_graphics_quality("low")
+	GameState.button_size = "xl"
+	GameState.camera_sensitivity = 1.4
+	GameState.invert_y = true
+	GameState.save_game()
+	GameState.graphics_quality = "high"
+	GameState.button_size = "normal"
+	GameState.camera_sensitivity = 0.8
+	GameState.invert_y = false
+	var loaded := GameState.load_game()
+	_assert(loaded and GameState.graphics_quality == "low" and GameState.button_size == "xl" and absf(GameState.camera_sensitivity - 1.4) < 0.01 and GameState.invert_y, "Settings persist cleanly across save/load")
+	_assert(GameState.button_scale_factor() > 1.3, "XL button scale factor enlarges controls")
+	GameState.set_graphics_quality("high")
+	GameState.button_size = "large"
+	GameState.camera_sensitivity = 1.0
+	GameState.invert_y = false
+
+	# Verify OrbitCamera smooth exponential damping
+	var cam := OrbitCamera.new()
+	add_child(cam)
+	cam.rotate_by(0.8, 0.1)
+	cam._physics_process(1.0 / 60.0)
+	_assert(absf(cam.yaw) > 0.01 and absf(cam.yaw) < absf(cam.target_yaw) + 0.05, "OrbitCamera smoothly damps toward target yaw")
+	cam.free()
+
+	# Verify Roll-Jump momentum trick in BrambleController
+	var p := BrambleController.new()
+	add_child(p)
+	p.teleport_to(Vector3(0, 6.0, 0), 0.0)
+	p.is_rolling = true
+	p.roll_timer = 0.35
+	p.roll_dir = Vector3(0, 0, -1)
+	p.coyote_timer = 0.16
+	p.trigger_jump_press()
+	p._physics_process(1.0 / 60.0)
+	_assert(p.velocity.y > 12.5 and absf(p.velocity.z) > 14.0, "Roll-Jump grants boosted height (%.2f) and forward speed (%.2f)" % [p.velocity.y, absf(p.velocity.z)])
+	p.free()

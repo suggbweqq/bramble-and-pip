@@ -9,6 +9,7 @@ var touch_ui: TouchControls
 var dialogue: DialogueBox
 var quiz: QuizOverlay
 var pause_ui: PauseOverlay
+var settings_ui: SettingsOverlay
 
 var _zone_npcs: Array = []
 var _active_npc: WorldEntities.NPCActor = null
@@ -56,12 +57,20 @@ func _ready() -> void:
 
 	pause_ui = PauseOverlay.new()
 	add_child(pause_ui)
+	settings_ui = SettingsOverlay.new()
+	add_child(settings_ui)
+	settings_ui.closed.connect(func():
+		GameState.apply_graphics_to_root(self)
+		GameState.active_overlay = false
+	)
+	pause_ui.settings_requested.connect(func(): settings_ui.open_settings())
 	pause_ui.warp_hub_requested.connect(func(): _load_zone("whispering_spire", "start"))
 	pause_ui.quit_to_menu.connect(func():
 		GameState.is_timer_running = false
 		get_tree().change_scene_to_file("res://scenes/main/main_menu.tscn")
 	)
 
+	GameState.settings_changed.connect(func(): GameState.apply_graphics_to_root(self))
 	GameState.zone_requested.connect(_load_zone)
 	_load_zone(GameState.current_zone, GameState.current_spawn)
 
@@ -95,6 +104,7 @@ func _load_zone(zone_id: String, spawn_name: String) -> void:
 	var spawns: Dictionary = built["spawns"]
 	var spawn_pos: Vector3 = spawns.get(spawn_name, spawns.get("start", Vector3(0, 2, 0)))
 	player.teleport_to(spawn_pos, PI)
+	GameState.apply_graphics_to_root(self)
 	hud.refresh()
 
 	if zone_id == "quiz_tower":

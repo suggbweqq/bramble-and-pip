@@ -32,6 +32,7 @@ REQUIRED_FILES = [
     "scripts/ui/dialogue_box.gd",
     "scripts/ui/quiz_overlay.gd",
     "scripts/ui/pause_overlay.gd",
+    "scripts/ui/settings_overlay.gd",
     "scripts/ui/main_menu.gd",
     "scripts/game/world_scene.gd",
     "scripts/tests/gameplay_test.gd",

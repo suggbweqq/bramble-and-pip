@@ -5,6 +5,7 @@ signal stats_changed
 signal zone_requested(zone_id: String, spawn_name: String)
 signal toast_requested(message: String, accent: Color)
 signal form_changed(form_id: String)
+signal settings_changed
 
 const SAVE_PATH := "user://bramble_save.json"
 const MAX_SEED_PODS := 100
@@ -121,6 +122,63 @@ var active_dialogue: bool = false
 var active_overlay: bool = false
 var last_chime_time: float = -10.0
 var chime_combo: int = 0
+
+# Persistent player settings
+var graphics_quality: String = "high" # low, medium, high
+var camera_sensitivity: float = 1.0   # 0.5 .. 1.8
+var invert_y: bool = false
+var auto_follow_cam: bool = true
+var button_size: String = "large"     # normal, large, xl
+var vibration_enabled: bool = true
+
+
+func set_graphics_quality(q: String) -> void:
+	if not (q in ["low", "medium", "high"]):
+		q = "medium"
+	graphics_quality = q
+	emit_signal("settings_changed")
+	save_game()
+
+
+func apply_graphics_to_root(root_node: Node) -> void:
+	if root_node == null:
+		return
+	var q := graphics_quality
+	var shadow_on := (q != "low")
+	var glow_on := (q == "high")
+	var fog_on := (q != "low")
+	var far_clip := 165.0 if q == "low" else (240.0 if q == "medium" else 310.0)
+	var shadow_size := 1024 if q == "medium" else 2048
+
+	RenderingServer.directional_shadow_atlas_set_size(shadow_size, true)
+	for node in root_node.find_children("*", "", true, false):
+		if node is DirectionalLight3D:
+			(node as DirectionalLight3D).shadow_enabled = shadow_on
+		elif node is WorldEnvironment and (node as WorldEnvironment).environment != null:
+			var env := (node as WorldEnvironment).environment
+			env.glow_enabled = glow_on
+			env.fog_enabled = fog_on
+			env.adjustment_enabled = (q == "high")
+			if env.adjustment_enabled:
+				env.adjustment_saturation = 1.12
+				env.adjustment_contrast = 1.06
+		elif node is Camera3D:
+			(node as Camera3D).far = far_clip
+		elif node is WorldEntities.AmbientFX:
+			(node as CPUParticles3D).visible = (q != "low")
+			(node as CPUParticles3D).speed_scale = 0.7 if q == "medium" else 1.0
+
+
+func vibrate(ms: int) -> void:
+	if vibration_enabled:
+		Input.vibrate_handheld(ms)
+
+
+func button_scale_factor() -> float:
+	match button_size:
+		"normal": return 1.0
+		"xl": return 1.38
+		_: return 1.22
 
 
 func _process(delta: float) -> void:
@@ -420,7 +478,17 @@ func save_game() -> void:
 		"opened_gates": opened_gates,
 		"clara_secrets_learned": clara_secrets_learned,
 		"talk_flags": talk_flags,
-		"world_glimp_bonus_claimed": world_glimp_bonus_claimed
+		"world_glimp_bonus_claimed": world_glimp_bonus_claimed,
+		"settings": {
+			"graphics_quality": graphics_quality,
+			"camera_sensitivity": camera_sensitivity,
+			"invert_y": invert_y,
+			"auto_follow_cam": auto_follow_cam,
+			"button_size": button_size,
+			"vibration_enabled": vibration_enabled,
+			"music_enabled": AudioManager.music_enabled,
+			"sfx_enabled": AudioManager.sfx_enabled
+		}
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
@@ -465,5 +533,16 @@ func load_game() -> bool:
 	clara_secrets_learned = d.get("clara_secrets_learned", {})
 	talk_flags = d.get("talk_flags", {})
 	world_glimp_bonus_claimed = d.get("world_glimp_bonus_claimed", {})
+	if d.has("settings") and typeof(d["settings"]) == TYPE_DICTIONARY:
+		var st: Dictionary = d["settings"]
+		graphics_quality = str(st.get("graphics_quality", graphics_quality))
+		camera_sensitivity = clampf(float(st.get("camera_sensitivity", camera_sensitivity)), 0.5, 1.8)
+		invert_y = bool(st.get("invert_y", invert_y))
+		auto_follow_cam = bool(st.get("auto_follow_cam", auto_follow_cam))
+		button_size = str(st.get("button_size", button_size))
+		vibration_enabled = bool(st.get("vibration_enabled", vibration_enabled))
+		AudioManager.set_music_enabled(bool(st.get("music_enabled", true)))
+		AudioManager.set_sfx_enabled(bool(st.get("sfx_enabled", true)))
+	emit_signal("settings_changed")
 	emit_signal("stats_changed")
 	return true

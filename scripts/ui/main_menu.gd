@@ -4,6 +4,7 @@ extends Node3D
 var _turntable: Node3D
 var _mascot: BrambleMesh
 var _dialogue: DialogueBox
+var _settings: SettingsOverlay
 var _continue_btn: Button
 
 
@@ -11,9 +12,13 @@ func _ready() -> void:
 	GameState.is_timer_running = false
 	GameState.active_dialogue = false
 	GameState.active_overlay = false
+	if GameState.save_exists():
+		GameState.load_game()
 	AudioManager.play_music("meadow")
 	_build_showcase()
 	_build_ui()
+	GameState.settings_changed.connect(func(): GameState.apply_graphics_to_root(self))
+	GameState.apply_graphics_to_root(self)
 
 
 func _build_showcase() -> void:
@@ -133,8 +138,15 @@ func _build_ui() -> void:
 	)
 	vb.add_child(story_btn)
 
+	var settings_btn := _make_btn("⚙ SETTINGS", Color(0.44, 0.34, 0.72))
+	settings_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui")
+		_settings.open_settings()
+	)
+	vb.add_child(settings_btn)
+
 	var ver := Label.new()
-	ver.text = "8 Original 3D Worlds • Mobile Collectathon APK • v2.0"
+	ver.text = "8 Original 3D Worlds • Mobile Collectathon APK • v2.1"
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 13)
 	ver.add_theme_color_override("font_color", Color(0.72, 0.80, 0.92))
@@ -144,6 +156,8 @@ func _build_ui() -> void:
 
 	_dialogue = DialogueBox.new()
 	add_child(_dialogue)
+	_settings = SettingsOverlay.new()
+	add_child(_settings)
 
 
 func _make_btn(txt: String, col: Color) -> Button:

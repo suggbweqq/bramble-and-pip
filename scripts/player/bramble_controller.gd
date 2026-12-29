@@ -12,27 +12,29 @@ signal air_changed(air_ratio: float, in_water: bool)
 signal mode_changed(mode_label: String)
 
 # Core physics tuning
-const WALK_SPEED := 8.8
-const STRUT_SPEED := 13.8
-const BEETLE_SPEED := 12.2
-const CLOUD_SPEED := 9.8
-const ROLL_SPEED := 17.2
-const FLY_SPEED := 16.5
-const SWIM_SPEED := 7.6
-const ACCEL_GROUND := 42.0
-const ACCEL_AIR := 18.0
-const ACCEL_ICE := 7.0
-const FRICTION_GROUND := 34.0
-const FRICTION_ICE := 2.4
-const JUMP_VEL := 12.6
-const FLUTTER_VEL := 10.6
-const BEETLE_JUMP_VEL := 15.0
-const CLOUD_JUMP_VEL := 14.0
+const WALK_SPEED := 9.2
+const STRUT_SPEED := 14.4
+const BEETLE_SPEED := 12.8
+const CLOUD_SPEED := 10.2
+const ROLL_SPEED := 18.0
+const FLY_SPEED := 17.2
+const SWIM_SPEED := 8.0
+const ACCEL_GROUND := 48.0
+const ACCEL_AIR := 22.0
+const ACCEL_ICE := 7.5
+const FRICTION_GROUND := 38.0
+const FRICTION_ICE := 2.2
+const TURN_BOOST := 1.85
+const JUMP_VEL := 13.0
+const FLUTTER_VEL := 11.0
+const BEETLE_JUMP_VEL := 15.4
+const CLOUD_JUMP_VEL := 14.5
 const GRAVITY := 28.0
-const GLIDE_FALL_SPEED := -4.2
-const SLAM_DROP_SPEED := -28.0
-const COYOTE_TIME := 0.14
-const JUMP_BUFFER_TIME := 0.14
+const APEX_GRAVITY_MULT := 0.62
+const GLIDE_FALL_SPEED := -4.0
+const SLAM_DROP_SPEED := -29.0
+const COYOTE_TIME := 0.16
+const JUMP_BUFFER_TIME := 0.16
 const ROLL_DURATION := 0.42
 const SHIELD_DURATION := 3.2
 const MAX_AIR := 12.0
@@ -86,8 +88,8 @@ var _last_mode: String = ""
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 4 | 8 # World + Enemies/Crates + Interactables
-	floor_max_angle = deg_to_rad(42.0)
-	floor_snap_length = 0.35
+	floor_max_angle = deg_to_rad(44.0)
+	floor_snap_length = 0.55
 
 	_col_shape = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -168,7 +170,7 @@ func bounce(impulse_y: float = 14.0) -> void:
 	is_slamming = false
 	if visual != null:
 		visual.trigger_squash(-0.28)
-	Input.vibrate_handheld(22)
+	GameState.vibrate(22)
 
 
 func apply_damage(amount: int, from_pos: Vector3) -> void:
@@ -182,7 +184,7 @@ func apply_damage(amount: int, from_pos: Vector3) -> void:
 	push = push.normalized()
 	velocity = push * 9.5 + Vector3(0, 7.8, 0)
 	AudioManager.play_sfx("hurt")
-	Input.vibrate_handheld(65)
+	GameState.vibrate(65)
 	var ko := GameState.damage(amount)
 	emit_signal("player_damaged", GameState.health)
 	if ko:
@@ -345,7 +347,7 @@ func _process_ground_air(delta: float, move_dir: Vector3, jump_just: bool, jump_
 			if visual != null:
 				visual.trigger_squash(0.40)
 			AudioManager.play_sfx("slam")
-			Input.vibrate_handheld(45)
+			GameState.vibrate(45)
 			emit_signal("slam_impact", global_position, 4.4)
 			velocity.y = 4.4
 			if camera_rig != null and camera_rig.has_method("add_shake"):
@@ -409,19 +411,29 @@ func _process_ground_air(delta: float, move_dir: Vector3, jump_just: bool, jump_
 		var target_vx := move_dir.x * target_speed
 		var target_vz := move_dir.z * target_speed
 		if move_dir.length_squared() > 0.02:
+			# Crisp counter-steering turn boost for tight N64-style direction reversals
+			var cur_flat := Vector2(velocity.x, velocity.z)
+			var des_flat := Vector2(target_vx, target_vz)
+			if cur_flat.length_squared() > 1.0 and cur_flat.normalized().dot(des_flat.normalized()) < -0.15 and not on_ice:
+				accel *= TURN_BOOST
 			velocity.x = move_toward(velocity.x, target_vx, accel * delta)
 			velocity.z = move_toward(velocity.z, target_vz, accel * delta)
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, fric * delta)
 			velocity.z = move_toward(velocity.z, 0.0, fric * delta)
 
-	# Jump / Double-jump Flutter / Glide
+	# Jump / Double-jump Flutter / Glide + Roll-Jump Momentum Trick + Apex Hang-time
 	if not is_slamming:
 		if jump_buffer_timer > 0.0 and coyote_timer > 0.0:
 			var jvel := JUMP_VEL
 			if GameState.current_form == "beetle": jvel = BEETLE_JUMP_VEL
 			elif GameState.current_form == "cloud_puff": jvel = CLOUD_JUMP_VEL
-			elif is_strutting: jvel = JUMP_VEL * 1.07
+			elif is_strutting: jvel = JUMP_VEL * 1.08
+			if is_rolling:
+				# Classic roll-jump speed boost!
+				velocity.x = roll_dir.x * (ROLL_SPEED * 0.92)
+				velocity.z = roll_dir.z * (ROLL_SPEED * 0.92)
+				jvel *= 1.06
 			velocity.y = jvel
 			coyote_timer = 0.0
 			jump_buffer_timer = 0.0
@@ -432,13 +444,14 @@ func _process_ground_air(delta: float, move_dir: Vector3, jump_just: bool, jump_
 		elif jump_just and not on_floor and can_flutter and GameState.current_form == "normal":
 			can_flutter = false
 			is_fluttering = true
-			velocity.y = maxf(velocity.y, 0.0) * 0.25 + FLUTTER_VEL
+			velocity.y = maxf(velocity.y, 0.0) * 0.28 + FLUTTER_VEL
 			AudioManager.play_sfx("flutter")
 
-		# Variable jump cut + Pip glide
+		# Variable jump cut + Apex hang-time + Pip glide
 		if not jump_held and velocity.y > 4.5 and not is_fluttering:
-			velocity.y *= 0.88
-		velocity.y -= GRAVITY * delta
+			velocity.y *= 0.87
+		var grav_mult := APEX_GRAVITY_MULT if (not on_floor and absf(velocity.y) < 2.2) else 1.0
+		velocity.y -= GRAVITY * grav_mult * delta
 		if (jump_held and velocity.y < GLIDE_FALL_SPEED and (GameState.current_form == "normal" or GameState.current_form == "cloud_puff")):
 			velocity.y = GLIDE_FALL_SPEED
 			is_fluttering = true

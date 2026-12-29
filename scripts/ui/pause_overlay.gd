@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Pause menu with stats, quick warp to hub, audio toggles, controls guide, and save/quit.
 
 signal resumed
+signal settings_requested
 signal warp_hub_requested
 signal quit_to_menu
 
@@ -61,6 +62,13 @@ func _ready() -> void:
 		emit_signal("resumed")
 	)
 	vb.add_child(resume_btn)
+
+	var settings_btn := _btn("⚙ GRAPHICS & SETTINGS")
+	settings_btn.pressed.connect(func():
+		visible = false
+		emit_signal("settings_requested")
+	)
+	vb.add_child(settings_btn)
 
 	var hub_btn := _btn("WARP TO WHISPERING SPIRE")
 	hub_btn.pressed.connect(func():
