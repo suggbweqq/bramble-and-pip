@@ -187,9 +187,9 @@ func _test_v2_visuals_and_gimmicks() -> void:
 	mp.end_pos = Vector3(0, 5, 0)
 	mp.speed = 1.6
 	holder.add_child(mp)
-	for i in range(10):
+	for i in range(30):
 		await get_tree().physics_frame
-	_assert(mp.position.y > 1.01, "MovingPlatform smoothly moves toward target (y=%.3f)" % mp.position.y)
+	_assert(mp.position.y > 1.2, "MovingPlatform smoothly moves toward target (y=%.3f)" % mp.position.y)
 	var bm := WorldEntities.BounceMushroom.new()
 	holder.add_child(bm)
 	var wf := WorldEntities.Waterfall.new()
