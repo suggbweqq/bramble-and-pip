@@ -83,6 +83,7 @@ var facing_angle: float = PI
 var _col_shape: CollisionShape3D
 var _was_on_floor: bool = true
 var _last_mode: String = ""
+var _last_air_ratio: float = 1.0
 
 
 func _ready() -> void:
@@ -148,6 +149,7 @@ func set_water_state(inside: bool, surface_y: float = -999.0, toxic: bool = fals
 	if not inside:
 		is_submerged = false
 		air_remaining = MAX_AIR
+		_last_air_ratio = 1.0
 		emit_signal("air_changed", 1.0, false)
 
 
@@ -472,7 +474,10 @@ func _process_swim(delta: float, move_dir: Vector3, jump_held: bool, slam_just: 
 			air_remaining = 3.0
 	else:
 		air_remaining = minf(MAX_AIR, air_remaining + delta * 3.2)
-	emit_signal("air_changed", air_remaining / MAX_AIR, true)
+	var air_ratio := air_remaining / MAX_AIR
+	if absf(air_ratio - _last_air_ratio) > 0.015:
+		_last_air_ratio = air_ratio
+		emit_signal("air_changed", air_ratio, true)
 
 	var target_vx := move_dir.x * SWIM_SPEED
 	var target_vz := move_dir.z * SWIM_SPEED

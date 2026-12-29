@@ -89,6 +89,7 @@ static func _setup_env(root: Node3D, sky_top: Color, sky_hor: Color, sun_col: Co
 	sun.light_energy = sun_e
 	sun.rotation_degrees = Vector3(-46, 38, 0)
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 75.0
 	root.add_child(sun)
 
 

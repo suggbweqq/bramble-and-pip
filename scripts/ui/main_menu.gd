@@ -146,7 +146,7 @@ func _build_ui() -> void:
 	vb.add_child(settings_btn)
 
 	var ver := Label.new()
-	ver.text = "8 Original 3D Worlds • Mobile Collectathon APK • v2.1"
+	ver.text = "8 Original 3D Worlds • Mobile Collectathon APK • v2.2"
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 13)
 	ver.add_theme_color_override("font_color", Color(0.72, 0.80, 0.92))

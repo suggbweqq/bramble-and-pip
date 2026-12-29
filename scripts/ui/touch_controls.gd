@@ -37,6 +37,12 @@ func _circle_style(bg: Color, border: Color, rad: int) -> StyleBoxFlat:
 
 
 func _rebuild_controls() -> void:
+	_joy_touch_id = -1
+	_cam_touch_id = -1
+	if player != null:
+		player.touch_move = Vector2.ZERO
+		player.touch_strut_held = false
+		player.touch_jump_held = false
 	for c in _root.get_children():
 		c.queue_free()
 

@@ -22,6 +22,8 @@ static func create(origin: Vector3, dir: Vector3, player_shot: bool, speed: floa
 func _ready() -> void:
 	collision_layer = 16
 	collision_mask = 1 | 2 | 4 | 8
+	if not is_player_shot:
+		add_to_group("enemy_bolts")
 
 	var col := CollisionShape3D.new()
 	var sph := SphereShape3D.new()

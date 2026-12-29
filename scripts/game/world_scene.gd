@@ -81,6 +81,7 @@ func _ready() -> void:
 
 
 func _load_zone(zone_id: String, spawn_name: String) -> void:
+	get_tree().call_group("enemy_bolts", "queue_free")
 	for c in world_container.get_children():
 		c.queue_free()
 	_zone_npcs.clear()
@@ -151,11 +152,17 @@ func _on_interact_pressed() -> void:
 
 
 func _on_npc_talk(npc_id: String, npc_role: String) -> void:
+	var npc_ref: WorldEntities.NPCActor = _active_npc
+	if npc_ref == null or npc_ref.npc_id != npc_id:
+		for n in _zone_npcs:
+			if is_instance_valid(n) and (n as WorldEntities.NPCActor).npc_id == npc_id:
+				npc_ref = n as WorldEntities.NPCActor
+				break
 	var lines: Array = DialogueData.NPC_DIALOGUES.get(npc_id, [])
 	if lines.size() > 0:
 		dialogue.show_lines(lines)
-	if npc_role == "clara_secret" and _active_npc != null and _active_npc.secret_id != "":
-		GameState.learn_clara_secret(_active_npc.secret_id)
+	if npc_role == "clara_secret" and npc_ref != null and npc_ref.secret_id != "":
+		GameState.learn_clara_secret(npc_ref.secret_id)
 		GameState.emit_signal("toast_requested", "Learned Clara's secret for Quiz Tower!", Color(0.55, 0.96, 0.78))
 	elif npc_role == "thornwick_beetle":
 		if GameState.current_form == "beetle":
@@ -213,6 +220,7 @@ func _on_quiz_failed() -> void:
 
 
 func _on_boss_defeated() -> void:
+	get_tree().call_group("enemy_bolts", "queue_free")
 	GameState.boss_defeated = true
 	GameState.is_timer_running = false
 	GameState.save_game()

@@ -22,6 +22,7 @@ func _ready() -> void:
 	_test_quiz_data()
 	await _test_v2_visuals_and_gimmicks()
 	_test_v21_settings_camera_and_physics()
+	_test_v22_npcs_and_optimizations()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -242,3 +243,14 @@ func _test_v21_settings_camera_and_physics() -> void:
 	p._physics_process(1.0 / 60.0)
 	_assert(p.velocity.y > 12.5 and absf(p.velocity.z) > 14.0, "Roll-Jump grants boosted height (%.2f) and forward speed (%.2f)" % [p.velocity.y, absf(p.velocity.z)])
 	p.free()
+
+
+func _test_v22_npcs_and_optimizations() -> void:
+	for pair in [["dugger_meadow", "dialogue"], ["clara_cove", "clara_secret"], ["thornwick_marsh", "thornwick_beetle"], ["dugger_rooftop", "dialogue"]]:
+		var rig := NPCMeshes.build(pair[0], pair[1], Color.WHITE)
+		_assert(rig != null and rig.get_child_count() >= 4, "NPC '%s' has bespoke multi-part 3D model (%d parts)" % [pair[0], rig.get_child_count()])
+		rig.free()
+	var bolt := GameProjectile.create(Vector3.ZERO, Vector3.FORWARD, false, 10.0)
+	add_child(bolt)
+	_assert(bolt.is_in_group("enemy_bolts"), "Enemy bolts tagged for cleanup on boss defeat")
+	bolt.free()

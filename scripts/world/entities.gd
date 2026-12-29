@@ -545,62 +545,84 @@ class NPCActor extends Area3D:
 	var secret_id: String = ""
 	var player_near: bool = false
 	var _marker: MeshInstance3D
+	var _rig: Node3D
+	var _target_player: Node3D = null
+	var _name_lbl: Label3D
 
 	func _ready() -> void:
 		collision_layer = 8
 		collision_mask = 2
 		var col := CollisionShape3D.new()
 		var sph := SphereShape3D.new()
-		sph.radius = 2.6
+		sph.radius = 2.8
 		col.shape = sph
 		col.position = Vector3(0, 1.0, 0)
 		add_child(col)
 
-		var body := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.44; cap.height = 1.25
-		body.mesh = cap
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = npc_color
-		body.material_override = mat
-		body.position = Vector3(0, 0.72, 0)
-		add_child(body)
+		# Bespoke stylized 3D NPC model!
+		_rig = NPCMeshes.build(npc_id, npc_role, npc_color)
+		add_child(_rig)
 
-		var hat := MeshInstance3D.new()
-		var hm := CylinderMesh.new()
-		hm.top_radius = 0.08; hm.bottom_radius = 0.54; hm.height = 0.48
-		hat.mesh = hm
-		var hmat := StandardMaterial3D.new()
-		hmat.albedo_color = npc_color.darkened(0.28)
-		hat.material_override = hmat
-		hat.position = Vector3(0, 1.56, 0)
-		add_child(hat)
+		# Ground contact shadow
+		var sh := MeshInstance3D.new()
+		var scm := CylinderMesh.new()
+		scm.top_radius = 0.78; scm.bottom_radius = 0.78; scm.height = 0.03
+		sh.mesh = scm
+		var smat := StandardMaterial3D.new()
+		smat.albedo_color = Color(0.02, 0.04, 0.08, 0.38)
+		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sh.material_override = smat
+		sh.position = Vector3(0, 0.03, 0)
+		add_child(sh)
 
 		_marker = MeshInstance3D.new()
 		var ms := SphereMesh.new()
-		ms.radius = 0.22; ms.height = 0.44
+		ms.radius = 0.19; ms.height = 0.38
 		_marker.mesh = ms
 		var mm := StandardMaterial3D.new()
 		mm.albedo_color = Color(1.0, 0.90, 0.25)
 		mm.emission_enabled = true
 		mm.emission = Color(1.0, 0.84, 0.20)
-		mm.emission_energy_multiplier = 1.45
+		mm.emission_energy_multiplier = 1.5
 		_marker.material_override = mm
-		_marker.position = Vector3(0, 2.38, 0)
+		_marker.position = Vector3(0, 2.72, 0)
 		add_child(_marker)
 
+		_name_lbl = Label3D.new()
+		_name_lbl.text = npc_name
+		_name_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_name_lbl.font_size = 34
+		_name_lbl.outline_size = 8
+		_name_lbl.modulate = Color(1.0, 0.96, 0.82)
+		_name_lbl.position = Vector3(0, 3.16, 0)
+		add_child(_name_lbl)
+
 		body_entered.connect(func(b):
-			if b is BrambleController: player_near = true
+			if b is BrambleController:
+				player_near = true
+				_target_player = b
 		)
 		body_exited.connect(func(b):
-			if b is BrambleController: player_near = false
+			if b is BrambleController:
+				player_near = false
+				_target_player = null
 		)
 
-	func _process(_delta: float) -> void:
-		_marker.position.y = 2.38 + sin(Time.get_ticks_msec() * 0.005) * 0.16
+	func _process(delta: float) -> void:
+		var t := Time.get_ticks_msec() * 0.004
+		_marker.position.y = 2.72 + sin(t * 1.4) * 0.14
+		if _rig != null:
+			_rig.position.y = absf(sin(t * 0.7)) * 0.05
+			if _target_player != null:
+				var d := _target_player.global_position - global_position
+				if d.length_squared() > 0.1:
+					var desired_yaw := atan2(d.x, d.z)
+					rotation.y = lerp_angle(rotation.y, desired_yaw, clampf(delta * 5.0, 0.0, 1.0))
 
 	func interact() -> void:
-		emit_signal("talked_to", npc_id, npc_role)
+		if not GameState.active_dialogue:
+			emit_signal("talked_to", npc_id, npc_role)
 
 
 class WorldPortal extends Area3D:
@@ -680,23 +702,24 @@ class WorldPortal extends Area3D:
 		add_child(_label3d)
 
 		_refresh_label()
+		GameState.stats_changed.connect(_refresh_label)
 		body_entered.connect(_on_enter)
+
+	var _last_label_text: String = ""
 
 	func _refresh_label() -> void:
 		var chk := GameState.can_enter_world(target_zone)
 		var info: Dictionary = GameState.WORLD_INFO.get(target_zone, {})
 		var title := label_text if label_text != "" else String(info.get("title", target_zone))
-		if bool(chk["ok"]):
-			_label3d.text = title
-			_label3d.modulate = Color(0.75, 1.0, 0.85)
-		else:
-			_label3d.text = title + "\n" + String(chk["reason"])
-			_label3d.modulate = Color(1.0, 0.68, 0.56)
+		var new_txt := title if bool(chk["ok"]) else (title + "\n" + String(chk["reason"]))
+		if new_txt != _last_label_text:
+			_last_label_text = new_txt
+			_label3d.text = new_txt
+			_label3d.modulate = Color(0.75, 1.0, 0.85) if bool(chk["ok"]) else Color(1.0, 0.68, 0.56)
 
 	func _process(delta: float) -> void:
 		_ring.rotation.y += delta * 1.2
 		_swirl.rotation.y -= delta * 1.8
-		_refresh_label()
 
 	func _on_enter(body: Node3D) -> void:
 		if not (body is BrambleController):

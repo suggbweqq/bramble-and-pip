@@ -23,6 +23,7 @@ REQUIRED_FILES = [
     "scripts/player/orbit_camera.gd",
     "scripts/world/world_builder.gd",
     "scripts/world/texture_factory.gd",
+    "scripts/world/npc_meshes.gd",
     "scripts/world/collectibles.gd",
     "scripts/world/entities.gd",
     "scripts/world/projectile.gd",

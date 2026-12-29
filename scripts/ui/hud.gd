@@ -22,6 +22,7 @@ var boss_bar: ProgressBar
 var boss_title: Label
 
 var _toast_timer: float = 0.0
+var _heart_labels: Array[Label] = []
 
 
 func _ready() -> void:
@@ -195,14 +196,20 @@ func _make_lbl(txt: String, col: Color, size: int) -> Label:
 
 
 func refresh() -> void:
-	for c in hp_box.get_children():
-		c.queue_free()
-	for i in range(GameState.max_health):
-		var lbl := Label.new()
-		lbl.text = "♥" if i < GameState.health else "♡"
-		lbl.add_theme_font_size_override("font_size", 22)
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.28, 0.44) if i < GameState.health else Color(0.55, 0.58, 0.68))
-		hp_box.add_child(lbl)
+	# Reuse cached heart Labels (zero GC / UI churn on pickups!)
+	if _heart_labels.size() != GameState.max_health:
+		for c in hp_box.get_children():
+			c.queue_free()
+		_heart_labels.clear()
+		for i in range(GameState.max_health):
+			var lbl := Label.new()
+			lbl.add_theme_font_size_override("font_size", 22)
+			hp_box.add_child(lbl)
+			_heart_labels.append(lbl)
+	for i in range(_heart_labels.size()):
+		var full := i < GameState.health
+		_heart_labels[i].text = "♥" if full else "♡"
+		_heart_labels[i].add_theme_color_override("font_color", Color(1.0, 0.28, 0.44) if full else Color(0.55, 0.58, 0.68))
 
 	shards_lbl.text = "★ " + str(GameState.get_total_shards())
 	chimes_lbl.text = "♪ " + str(GameState.get_total_chimes())
