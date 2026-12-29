@@ -268,10 +268,6 @@ class SlamSwitch extends Area3D:
 		if not activated:
 			_trigger()
 
-	func on_seed_hit() -> void:
-		if not activated:
-			_trigger()
-
 	func _trigger() -> void:
 		activated = true
 		_cap_mat.albedo_color = Color(0.24, 0.92, 0.42)

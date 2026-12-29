@@ -500,7 +500,7 @@ func save_game() -> void:
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify(data, "\t"))
+		f.store_string(JSON.stringify(data))
 		f.close()
 
 

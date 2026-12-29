@@ -14,6 +14,7 @@ var option_btns: Array[Button] = []
 var _index: int = 0
 var _lives: int = 3
 var _locked: bool = false
+var _quiz_session: int = 0
 
 
 func _ready() -> void:
@@ -79,12 +80,21 @@ func _build_ui() -> void:
 
 
 func start_quiz() -> void:
+	_quiz_session += 1
 	_index = 0
 	_lives = 3
 	_locked = false
 	GameState.active_overlay = true
 	visible = true
 	_show_q()
+
+
+func cancel_quiz() -> void:
+	_quiz_session += 1
+	if visible:
+		visible = false
+		GameState.active_overlay = false
+	_locked = false
 
 
 func _show_q() -> void:
@@ -103,15 +113,18 @@ func _show_q() -> void:
 
 
 func _answer(idx: int) -> void:
-	if _locked:
+	if _locked or not visible:
 		return
 	_locked = true
+	var my_session := _quiz_session
 	var q: Dictionary = DialogueData.QUIZ_QUESTIONS[_index]
 	if idx == int(q["answer"]):
 		AudioManager.play_sfx("quiz_ok")
 		feedback_lbl.text = "CORRECT! Step forward!"
 		feedback_lbl.add_theme_color_override("font_color", Color(0.45, 0.98, 0.56))
 		await get_tree().create_timer(0.85).timeout
+		if my_session != _quiz_session or not visible:
+			return
 		_index += 1
 		if _index >= DialogueData.QUIZ_QUESTIONS.size():
 			visible = false
@@ -128,6 +141,8 @@ func _answer(idx: int) -> void:
 		feedback_lbl.text = "OOPS! Lady Vexa laughs — %d lives left!" % _lives
 		feedback_lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.42))
 		await get_tree().create_timer(0.95).timeout
+		if my_session != _quiz_session or not visible:
+			return
 		if _lives <= 0:
 			visible = false
 			GameState.active_overlay = false

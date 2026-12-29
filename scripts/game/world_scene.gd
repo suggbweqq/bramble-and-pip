@@ -108,6 +108,10 @@ func _load_zone(zone_id: String, spawn_name: String) -> void:
 	player.set_water_state(false)
 
 	GameState.current_zone = zone_id
+	if zone_id != "mossfang_marsh" and zone_id != "skyroot_canopy":
+		GameState.set_form("normal")
+	if quiz != null:
+		quiz.cancel_quiz()
 	var info: Dictionary = GameState.WORLD_INFO.get(zone_id, {})
 	AudioManager.play_music(String(info.get("music", "meadow")))
 
@@ -242,8 +246,6 @@ func _on_player_shoot(origin: Vector3, dir: Vector3) -> void:
 		var best_dir := aim_dir
 		for child in world_container.get_children():
 			if child is Node3D and child.has_method("on_seed_hit"):
-				if child is WorldEntities.SlamSwitch and (child as WorldEntities.SlamSwitch).activated:
-					continue
 				var t_pt := (child as Node3D).global_position + Vector3(0, 0.72, 0)
 				var to_c := t_pt - origin
 				var dist := to_c.length()
@@ -273,9 +275,12 @@ func _on_player_ko() -> void:
 
 
 func _on_quiz_won() -> void:
+	var my_token := _zone_load_token
 	AudioManager.play_sfx("victory")
 	GameState.emit_signal("toast_requested", "Quiz Cleared! Heading to the Spire Rooftop!", Color(1.0, 0.88, 0.24))
 	await get_tree().create_timer(1.1).timeout
+	if my_token != _zone_load_token or GameState.current_zone != "quiz_tower":
+		return
 	_load_zone("spire_rooftop", "start")
 
 
@@ -344,3 +349,16 @@ func _show_victory_screen() -> void:
 	vb.add_child(btn)
 	p.add_child(vb)
 	_victory_layer.add_child(p)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _victory_layer != null:
+		GameState.is_timer_running = false
+		get_tree().change_scene_to_file("res://scenes/main/main_menu.tscn")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _victory_layer != null and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		GameState.is_timer_running = false
+		get_tree().change_scene_to_file("res://scenes/main/main_menu.tscn")

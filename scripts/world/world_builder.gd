@@ -129,12 +129,6 @@ static func _add_cyl(root: Node3D, pos: Vector3, r_top: float, r_bot: float, h: 
 	sb.collision_layer = 1
 	sb.collision_mask = 0
 	sb.position = pos
-	var cs := CollisionShape3D.new()
-	var cy := CylinderShape3D.new()
-	cy.radius = maxf(r_top, r_bot)
-	cy.height = h
-	cs.shape = cy
-	sb.add_child(cs)
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = r_top
@@ -143,6 +137,15 @@ static func _add_cyl(root: Node3D, pos: Vector3, r_top: float, r_bot: float, h: 
 	cm.radial_segments = 20
 	mi.mesh = cm
 	mi.material_override = TextureFactory.get_material(tex, tint, Vector3(0.16 * maxf(1.0, r_bot * 2.0), 0.18 * h, 0.16 * maxf(1.0, r_bot * 2.0)), rough)
+	var cs := CollisionShape3D.new()
+	if absf(r_top - r_bot) > 0.35:
+		cs.shape = cm.create_convex_shape(true, true)
+	else:
+		var cy := CylinderShape3D.new()
+		cy.radius = maxf(r_top, r_bot)
+		cy.height = h
+		cs.shape = cy
+	sb.add_child(cs)
 	sb.add_child(mi)
 	root.add_child(sb)
 	return sb
@@ -425,7 +428,7 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 	_add_switch(root, Vector3(-14, 3.0, -6), "clover_valley", "s_switch", Vector3(-2.2, 7.6, -15.0), "Ground Slam Shard!", "Shard appeared on the stone bridge!")
 	_add_chime_line(root, "clover_valley", Vector3(0, 1.6, 11), Vector3(0, 1.0, -2.4), 5, "ramp")
 	_add_chime_line(root, "clover_valley", Vector3(13, 3.6, 6), Vector3(2.0, 1.1, -3.5), 4, "hops")
-	_add_chime_line(root, "clover_valley", Vector3(-11, 1.4, 8), Vector3(2.2, 0.0, -2.5), 6, "yard")
+	_add_chime_line(root, "clover_valley", Vector3(-10.0, 1.4, 10.0), Vector3(0.0, 0.0, -2.0), 6, "yard")
 	CollectibleItem.spawn(root, "hollow", "clover_valley", "h1", Vector3(14, -1.0, 13.5))
 	CollectibleItem.spawn(root, "aegis", "clover_valley", "a_secret", Vector3(-18, 9.2, -4))
 	CollectibleItem.spawn(root, "seeds", "clover_valley", "sd1", Vector3(-5, 1.1, 4))
@@ -433,7 +436,7 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 	CollectibleItem.spawn(root, "aegis", "clover_valley", "a1", Vector3(-6, 5.8, -4))
 
 	_add_enemy(root, Vector3(6, 0.2, 1), 3.6, 3.0)
-	_add_enemy(root, Vector3(-9, 0.2, -2), 3.2, 3.2)
+	_add_enemy(root, Vector3(-12.5, 0.2, 4.0), 2.4, 3.0)
 	_add_crate(root, Vector3(6.6, 0.0, 11.5), "seeds", "", "")
 	_add_crate(root, Vector3(-7, 0.0, 14), "aegis", "", "")
 	_add_portal(root, result, Vector3(0, 6.2, -19), "whispering_spire", "start", Color(0.76, 0.42, 1.0), portal_cb, "Whispering Spire")
@@ -500,7 +503,7 @@ static func _build_sunlit_cove(root: Node3D, result: Dictionary, portal_cb: Call
 	_add_box(root, Vector3(0, 13.0, -4), Vector3(9.5, 1.2, 9.5), "snow")
 	_add_box(root, Vector3(-16, 0.5, -10), Vector3(12.5, 1.0, 12.5), "sand")
 	_add_box(root, Vector3(-8, 0.6, 0), Vector3(4.5, 0.45, 15.0), "wood", Color.WHITE, Vector3(0, 32, 0))
-	_add_moving_platform(root, Vector3(4, 0.8, 2), Vector3(11, 2.4, -7), 0.78, Vector3(4.8, 0.6, 4.8), "wood")
+	_add_moving_platform(root, Vector3(5.0, 0.8, -6.5), Vector3(10.5, 3.3, -9.5), 0.78, Vector3(4.8, 0.6, 4.8), "wood")
 	_add_box(root, Vector3(0, 5.5, -24), Vector3(12.5, 1.4, 10.5), "cliff")
 	_add_bounce_mushroom(root, Vector3(0, -0.1, -18), 18.5, Color(0.24, 0.78, 0.96))
 
@@ -517,15 +520,15 @@ static func _build_sunlit_cove(root: Node3D, result: Dictionary, portal_cb: Call
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_dock", Vector3(11.8, 4.4, -14.0), "Lighthouse Deck Shard!")
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_sky", Vector3(0, 15.0, -4), "Sky Cloud Shard!")
 	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_cove", Vector3(-16, 2.6, -12), "Pirate Isle Shard!")
-	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_deep", Vector3(0, -3.0, -10), "Sunken Treasure Shard!")
+	CollectibleItem.spawn(root, "shard", "sunlit_cove", "s_deep", Vector3(0.0, -3.0, -13.5), "Sunken Treasure Shard!")
 	_add_switch(root, Vector3(0, 6.2, -24), "sunlit_cove", "s_switch", Vector3(0, 8.2, -24), "Cliff Switch Shard!", "Shard appeared right on this cliff!")
 	var g_pos := [Vector3(9, 1.8, 12), Vector3(-14, 2.2, -6), Vector3(18, 4.6, -20), Vector3(0, 14.8, -1), Vector3(-4, 7.6, -24)]
 	for i in range(5):
 		CollectibleItem.spawn(root, "glimp", "sunlit_cove", "g%d" % i, g_pos[i], GLIMP_COLORS[i])
 	_add_chime_line(root, "sunlit_cove", Vector3(-9, 1.8, 10), Vector3(3.0, 0.0, 0.0), 6, "beach")
 	_add_chime_line(root, "sunlit_cove", Vector3(-11, 2.0, 4), Vector3(-1.2, 0.0, -2.5), 6, "pier")
-	_add_chime_line(root, "sunlit_cove", Vector3(4, 1.8, 4), Vector3(2.2, 0.2, -2.2), 6, "east")
-	_add_chime_line(root, "sunlit_cove", Vector3(-4, 1.0, -10), Vector3(2.0, 0.0, 0.0), 6, "lagoon")
+	_add_chime_line(root, "sunlit_cove", Vector3(4.0, 2.2, 2.0), Vector3(1.6, 0.48, -1.8), 6, "east")
+	_add_chime_line(root, "sunlit_cove", Vector3(-8.0, 1.0, -14.0), Vector3(2.0, 0.0, 0.0), 6, "lagoon")
 	_add_chime_line(root, "sunlit_cove", Vector3(-5, 7.5, -24), Vector3(2.0, 0.0, 0.0), 6, "arch")
 	CollectibleItem.spawn(root, "hollow", "sunlit_cove", "h1", Vector3(18, 17.2, -14))
 	CollectibleItem.spawn(root, "coin", "sunlit_cove", "c1", Vector3(-18, 2.2, -15))
@@ -687,7 +690,7 @@ static func _build_skyroot_canopy(root: Node3D, result: Dictionary, portal_cb: C
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_west", Vector3(-16, 12.2, -10), "Amber Branch Shard!")
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_east", Vector3(16, 16.2, -10), "Sunleaf Shard!")
 	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_crown", Vector3(0, 28.4, 0), "Skyroot Crown Shard!")
-	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_mid", Vector3(11.4, 13.8, 0), "Spiral Perch Shard!")
+	CollectibleItem.spawn(root, "shard", "skyroot_canopy", "s_mid", Vector3(-11.39, 15.9, 0.47), "Spiral Perch Shard!")
 	_add_switch(root, Vector3(10, 0.0, 12), "skyroot_canopy", "s_switch", Vector3(-10, 2.4, 12), "Root Switch Shard!", "Shard appeared near the west roots!")
 	var g_pos := [Vector3(-12, 1.8, 8), Vector3(12, 1.8, 8), Vector3(-16, 12.0, -10), Vector3(16, 16.0, -10), Vector3(6, 28.2, 0)]
 	for i in range(5):

@@ -26,6 +26,7 @@ func _ready() -> void:
 	_test_v23_brightness_and_ui()
 	await _test_v24_geometry_and_bugfixes()
 	_test_v25_polish_and_fixes()
+	_test_v251_strict_audit_fixes()
 
 	if failures.is_empty():
 		print("ALL_BRAMBLE_TESTS_PASSED")
@@ -464,3 +465,109 @@ func _test_v25_polish_and_fixes() -> void:
 	so.close_settings()
 	_assert(closed_fired[0] and not so.visible, "SettingsOverlay.close_settings() hides UI and emits closed signal")
 	so.free()
+
+
+func _test_v251_strict_audit_fixes() -> void:
+	# 1. Tapered cylinder uses ConvexPolygonShape3D (no invisible 4m rim overhang!)
+	var ch := Node3D.new()
+	add_child(ch)
+	var tapered := WorldBuilder._add_cyl(ch, Vector3.ZERO, 2.0, 6.0, 5.0, "cliff")
+	var tcs := tapered.get_child(0) as CollisionShape3D
+	_assert(tcs != null and tcs.shape is ConvexPolygonShape3D, "Tapered _add_cyl() uses exact ConvexPolygonShape3D frustum")
+	ch.free()
+
+	# 2. Sunlit Cove: s_deep outside beach collider & east/lagoon chimes clear of lighthouse collider
+	var sc := Node3D.new()
+	add_child(sc)
+	WorldBuilder.build_zone(sc, "sunlit_cove")
+	var s_deep_ok := false
+	var bad_cove_chimes := 0
+	for c in sc.get_children():
+		if c is CollectibleItem:
+			var it := c as CollectibleItem
+			if it.item_id == "s_deep":
+				var d_beach := Vector2(it.position.x, it.position.z - 12.0).length()
+				s_deep_ok = (d_beach >= 23.0)
+			elif it.kind == "chime":
+				var d_lh := Vector2(it.position.x - 18.0, it.position.z + 14.0).length()
+				if d_lh < 11.4 and it.position.y < 3.1:
+					bad_cove_chimes += 1
+	_assert(s_deep_ok and bad_cove_chimes == 0, "Sunlit Cove s_deep in open lagoon & 0 chimes buried in lighthouse (bad=%d)" % bad_cove_chimes)
+	sc.free()
+
+	# 3. Clover Valley: all yard chimes outside ridge box (-7.5..7.5, -10..2) & enemy clear of walls
+	var cv := Node3D.new()
+	add_child(cv)
+	WorldBuilder.build_zone(cv, "clover_valley")
+	var bad_yard := 0
+	var bad_enemy := 0
+	for c in cv.get_children():
+		if c is CollectibleItem and (c as CollectibleItem).item_id.begins_with("yard_"):
+			if absf(c.position.x) <= 7.5 and c.position.z >= -10.0 and c.position.z <= 2.0 and c.position.y < 4.8:
+				bad_yard += 1
+		elif c is WorldEntities.PatrolEnemy and c.position.x < 0.0:
+			var pe := c as WorldEntities.PatrolEnemy
+			if pe.position.x + pe.patrol_radius > -7.5 and pe.position.z - pe.patrol_radius < 2.0:
+				bad_enemy += 1
+	_assert(bad_yard == 0 and bad_enemy == 0, "Clover Valley 0 yard chimes buried & west enemy clear of walls (chimes=%d enemy=%d)" % [bad_yard, bad_enemy])
+	cv.free()
+
+	# 4. Skyroot Canopy: s_mid within 2.5m above step 5 (zero 11m mid-air gap!)
+	var sk := Node3D.new()
+	add_child(sk)
+	WorldBuilder.build_zone(sk, "skyroot_canopy")
+	var s_mid_ok := false
+	var step5 := Vector3(cos(5.0 * 0.62) * 11.4, 2.2 + 5.0 * 2.35 + 0.425, sin(5.0 * 0.62) * 11.4)
+	for c in sk.get_children():
+		if c is CollectibleItem and (c as CollectibleItem).item_id == "s_mid":
+			var horiz := Vector2(c.position.x - step5.x, c.position.z - step5.z).length()
+			var vert := c.position.y - step5.y
+			s_mid_ok = (horiz <= 1.2 and vert >= 0.8 and vert <= 2.5)
+	_assert(s_mid_ok, "Skyroot Canopy s_mid perched directly above spiral step 5")
+	sk.free()
+
+	# 5. SlamSwitch ignores bullets (strictly matches floating '▼ SLAM!' hint)
+	var sw := WorldEntities.SlamSwitch.new()
+	_assert(not sw.has_method("on_seed_hit"), "SlamSwitch does not trigger from remote Seed Shots")
+	sw.free()
+
+	# 6. Hold-to-dive works via touch_slam_held in both water and flight
+	var p := BrambleController.new()
+	add_child(p)
+	p.teleport_to(Vector3(0, 2.0, 0), PI * 0.5)
+	p.set_water_state(true, 4.0, false)
+	p.touch_slam_held = true
+	p._physics_process(1.0 / 60.0)
+	_assert(p.velocity.y < -5.0, "Holding touch SLAM button dives continuously underwater (vy=%.2f)" % p.velocity.y)
+	p.set_water_state(false)
+	p.is_flying = true
+	p._physics_process(1.0 / 60.0)
+	_assert(p.velocity.y < -5.0, "Holding touch SLAM button dives continuously in Flight Mode (vy=%.2f)" % p.velocity.y)
+	p.touch_slam_held = false
+	p.is_flying = false
+
+	# 7. Seed Shot fires forward even when joystick pulled down (no accidental 180-deg reverse shot!)
+	var shot_dir := [Vector3.ZERO]
+	p.shoot_requested.connect(func(_o, d): shot_dir[0] = d)
+	p.facing_angle = 0.0 # facing +Z toward camera
+	p.touch_move = Vector2(0.0, 1.0)
+	p.shoot_cooldown = 0.0
+	p.trigger_shoot()
+	p._physics_process(1.0 / 60.0)
+	_assert(shot_dir[0].z > 0.9, "Seed Shot fires forward in facing_angle even with down joystick (dir.z=%.2f)" % shot_dir[0].z)
+
+	# 8. Vertical/toxic knockback pushes opposite facing_angle (not hardcoded world -Z!)
+	p.facing_angle = PI * 0.5 # facing +X, so pushback should be -X!
+	p.invuln_timer = 0.0
+	p.apply_damage(1, p.global_position + Vector3(0, -1, 0))
+	_assert(p.velocity.x < -5.0, "Toxic knockback pushes opposite facing_angle (vx=%.2f)" % p.velocity.x)
+	p.free()
+
+	# 9. QuizOverlay cancel_quiz() hides & invalidates pending quiz session
+	var qo := QuizOverlay.new()
+	add_child(qo)
+	qo.start_quiz()
+	var prev_s := qo._quiz_session
+	qo.cancel_quiz()
+	_assert(not qo.visible and qo._quiz_session > prev_s, "QuizOverlay.cancel_quiz() clears active session safely")
+	qo.free()

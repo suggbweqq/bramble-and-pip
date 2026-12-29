@@ -144,14 +144,14 @@ func _ready() -> void:
 		await _step_frames(30)
 		_assert(sw_node.activated and not sw_node._hint_lbl.visible, "Real mid-air Ground Slam activates Clover Valley SlamSwitch & hides hint!")
 
-	# 3. Real dive inside carved Clover Valley swimming pond (depth 2.3m!) -> Swim + Dive + Air drain
+	# 3. Real HOLD-SLAM dive inside carved Clover Valley swimming pond (depth 2.3m!) -> Swim + Dive + Air drain
 	p.teleport_to(Vector3(14, -1.2, 13.5), 0.0)
 	await _step_frames(6)
 	_assert(p.in_water, "Bot entered Clover Valley swimming pond")
-	for di in range(28):
-		p.trigger_slam_or_roll()
-		await get_tree().physics_frame
-	_assert(p.is_submerged and p.air_remaining < BrambleController.MAX_AIR, "Bot actually dove underwater in Clover Valley pond (y=%.2f air=%.2f)" % [p.global_position.y, p.air_remaining])
+	p.touch_slam_held = true
+	await _step_frames(32)
+	p.touch_slam_held = false
+	_assert(p.is_submerged and p.air_remaining < BrambleController.MAX_AIR, "Bot dove underwater by HOLDING touch SLAM (y=%.2f air=%.2f)" % [p.global_position.y, p.air_remaining])
 
 	# 3.2. Pause -> Settings -> Close returns to Pause (does NOT directly resume gameplay!)
 	var pause_ui: PauseOverlay = scene.get("pause_ui")
@@ -193,6 +193,11 @@ func _ready() -> void:
 	await _step_frames(8)
 	print("Sunlit Cove s_dock pos=", p.global_position, " shards_before=", before_shards, " shards_after=", GameState.get_total_shards())
 	_assert(GameState.get_total_shards() > before_shards and not p.is_flying, "Bot collected Sunlit Cove s_dock shard cleanly without accidental Flight launch!")
+	# 5.5. Collect Sunlit Cove s_deep underwater shard (was trapped beneath beach collider before v2.5.1!)
+	var before_deep := GameState.get_total_shards()
+	p.teleport_to(Vector3(0.0, -2.5, -13.5), PI)
+	await _step_frames(12)
+	_assert(GameState.get_total_shards() > before_deep, "Bot collected Sunlit Cove s_deep underwater shard in open lagoon!")
 
 	# 6. Mossfang Marsh: physically walk up the rebuilt Ruin Tower ramp!
 	GameState.request_zone_change("mossfang_marsh", "start")
@@ -230,10 +235,15 @@ func _ready() -> void:
 		await get_tree().create_timer(1.05).timeout
 	_assert(GameState.quiz_cleared, "Bot cleared all 7 Quiz Tower trivia questions")
 
-	# 10. Wait for Spire Rooftop load & defeat Lady Vexa via real shots + Great Glimp Beacon!
+	# 10. Wait for Spire Rooftop load (first test Beetle form reset!) & defeat Lady Vexa via real shots + Great Glimp Beacon!
 	await get_tree().create_timer(1.4).timeout
 	await _step_frames(10)
-	_assert(GameState.current_zone == "spire_rooftop", "Winning Quiz Tower transitioned bot to Spire Rooftop")
+	_assert(GameState.current_zone == "spire_rooftop" and GameState.current_form == "normal", "Winning Quiz Tower transitioned bot to Spire Rooftop in normal form")
+	# Verify direct portal/_load_zone resets Beetle form on rooftop (no boss shooting softlock!)
+	GameState.set_form("beetle")
+	scene.call("_on_portal_activated", "spire_rooftop", "start")
+	await _step_frames(8)
+	_assert(GameState.current_form == "normal", "Direct portal travel resets Beetle/Cloud form before Lady Vexa boss fight")
 	var boss: BossVexa = scene.get("_active_boss")
 	var beacon: WorldEntities.GlimpBeacon = scene.get("_active_beacon")
 	_assert(boss != null and beacon != null, "Lady Vexa and Great Glimp Beacon spawned in live battle")

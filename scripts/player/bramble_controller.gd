@@ -46,6 +46,7 @@ var camera_rig: Node3D
 var touch_move: Vector2 = Vector2.ZERO
 var touch_jump_held: bool = false
 var touch_strut_held: bool = false
+var touch_slam_held: bool = false
 var _jump_queued: bool = false
 var _slam_queued: bool = false
 var _shoot_queued: bool = false
@@ -85,6 +86,7 @@ var _was_on_floor: bool = true
 var _last_mode: String = ""
 var _last_air_ratio: float = 1.0
 var _skip_jump_cut: bool = false
+var _swim_exit_grace: float = 0.0
 
 
 func _ready() -> void:
@@ -184,7 +186,7 @@ func apply_damage(amount: int, from_pos: Vector3) -> void:
 	var push := (global_position - from_pos)
 	push.y = 0.0
 	if push.length_squared() < 0.01:
-		push = -global_transform.basis.z
+		push = Vector3(-sin(facing_angle), 0.0, -cos(facing_angle))
 	push = push.normalized()
 	velocity = push * 9.5 + Vector3(0, 7.8, 0)
 	AudioManager.play_sfx("hurt")
@@ -227,6 +229,7 @@ func _physics_process(delta: float) -> void:
 	invuln_timer = maxf(0.0, invuln_timer - delta)
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	slam_ring_t = maxf(0.0, slam_ring_t - delta * 2.8)
+	_swim_exit_grace = maxf(0.0, _swim_exit_grace - delta)
 
 	if is_shielded:
 		shield_timer -= delta
@@ -272,13 +275,13 @@ func _physics_process(delta: float) -> void:
 		else:
 			GameState.emit_signal("toast_requested", "No Aegis Feathers left!", Color(1.0, 0.78, 0.28))
 
-	# Seed Shot (dead-flat straight shot at enemy/crate height!)
+	# Seed Shot (dead-flat straight shot in facing direction!)
 	if shoot_just and shoot_cooldown <= 0.0 and not is_slamming and GameState.current_form == "normal":
 		if GameState.consume_seed_pod():
 			shoot_cooldown = 0.24
 			var shot_dir := Vector3(sin(facing_angle), 0.0, cos(facing_angle)).normalized()
-			if input_2d.y > 0.75:
-				shot_dir = Vector3(-sin(facing_angle), 0.0, -cos(facing_angle)).normalized()
+			if backward_shot_mode:
+				shot_dir = -shot_dir
 			var origin := global_position + Vector3(0, 0.80, 0) + shot_dir * 0.65
 			AudioManager.play_sfx("shoot", randf_range(0.95, 1.12))
 			emit_signal("shoot_requested", origin, shot_dir)
@@ -490,16 +493,18 @@ func _process_swim(delta: float, move_dir: Vector3, jump_held: bool, slam_just: 
 	velocity.x = lerpf(velocity.x, target_vx, delta * 6.5)
 	velocity.z = lerpf(velocity.z, target_vz, delta * 6.5)
 
-	if slam_just or Input.is_action_pressed("action_slam"):
+	if slam_just or touch_slam_held or Input.is_action_pressed("action_slam"):
 		velocity.y = -6.8
-	elif jump_held:
-		if global_position.y >= water_surface_y - 0.5:
-			# Jump cleanly out of water!
-			velocity.y = 10.2
-			set_water_state(false)
+	elif jump_held and _swim_exit_grace <= 0.0:
+		if global_position.y >= water_surface_y - 0.55:
+			# Jump cleanly out of water while letting WaterVolume remain the source of truth if player drops back in!
+			velocity.y = 10.6
+			_swim_exit_grace = 0.35
 			AudioManager.play_sfx("jump")
 		else:
 			velocity.y = 6.2
+	elif _swim_exit_grace > 0.0:
+		velocity.y -= GRAVITY * 0.72 * delta
 	else:
 		var buoyancy := clampf((water_surface_y - 0.75 - global_position.y) * 4.5, -2.5, 4.0)
 		velocity.y = lerpf(velocity.y, buoyancy, delta * 4.0)
@@ -520,7 +525,7 @@ func _process_flight(delta: float, move_dir: Vector3, jump_held: bool, slam_just
 	velocity.z = lerpf(velocity.z, target_v.z, delta * 7.5)
 	if jump_held:
 		velocity.y = lerpf(velocity.y, 9.5, delta * 6.0)
-	elif slam_just or Input.is_action_pressed("action_slam"):
+	elif slam_just or touch_slam_held or Input.is_action_pressed("action_slam"):
 		velocity.y = -15.0
 	else:
 		velocity.y = lerpf(velocity.y, -0.8, delta * 5.0)

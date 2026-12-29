@@ -84,3 +84,14 @@ func _advance() -> void:
 		emit_signal("dialogue_finished")
 	else:
 		_render_line()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and panel.visible:
+		_advance()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if panel.visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept")):
+		get_viewport().set_input_as_handled()
+		_advance()

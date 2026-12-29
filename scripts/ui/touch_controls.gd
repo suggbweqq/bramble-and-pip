@@ -37,6 +37,7 @@ func _process(_delta: float) -> void:
 			player.touch_move = Vector2.ZERO
 			player.touch_jump_held = false
 			player.touch_strut_held = false
+			player.touch_slam_held = false
 		if _joy_knob != null and _joy_base != null:
 			_joy_knob.position = (_joy_base.size - _joy_knob.size) * 0.5
 
@@ -60,6 +61,7 @@ func _rebuild_controls() -> void:
 		player.touch_move = Vector2.ZERO
 		player.touch_strut_held = false
 		player.touch_jump_held = false
+		player.touch_slam_held = false
 	for c in _root.get_children():
 		c.queue_free()
 
@@ -114,8 +116,11 @@ func _rebuild_controls() -> void:
 	var sl_x := j_x - gap - d_slam
 	var sl_y := -pad - d_slam - 4.0
 	_add_btn(_root, "▼\nSLAM", Vector2(sl_x, sl_y), d_slam, Color(1.0, 0.52, 0.22),
-		func(): if player: player.trigger_slam_or_roll(),
-		func(): pass, 15)
+		func():
+			if player:
+				player.touch_slam_held = true
+				player.trigger_slam_or_roll(),
+		func(): if player: player.touch_slam_held = false, 15)
 
 	var st_x := -pad - d_strut - 4.0
 	var st_y := j_y - gap - d_strut
