@@ -381,9 +381,9 @@ static func _build_clover_valley(root: Node3D, result: Dictionary, portal_cb: Ca
 	_add_cyl(root, Vector3(-11, 6.2, 14), 0.4, 5.2, 3.2, "autumn", Color(0.95, 0.42, 0.32))
 	_add_lantern(root, Vector3(-6.2, 0.0, 14))
 	_add_lantern(root, Vector3(5.2, 0.0, 12))
-	# Sculpted terraced meadow ridge (seamless 22.8-deg ramp straight to 4.8m top!)
+	# Sculpted terraced meadow ridge (flush-buried seamless 22.8-deg ramp straight to 4.8m top!)
 	_add_box(root, Vector3(0, 2.4, -4), Vector3(15, 4.8, 12), "grass")
-	_add_box(root, Vector3(0, 2.3, 6.2), Vector3(6.2, 1.0, 12.6), "stone", Color(0.96, 0.92, 0.82), Vector3(22.8, 0, 0))
+	_add_box(root, Vector3(0, 1.95, 6.4), Vector3(6.2, 1.0, 13.4), "stone", Color(0.96, 0.92, 0.82), Vector3(22.8, 0, 0))
 	# Moving platform + training stepping islands
 	_add_moving_platform(root, Vector3(12, 1.8, 6), Vector3(18, 4.2, -2), 0.95, Vector3(4.8, 0.8, 4.8), "wood")
 	_add_box(root, Vector3(11, 6.2, -9), Vector3(5.4, 0.9, 5.4), "stone")
