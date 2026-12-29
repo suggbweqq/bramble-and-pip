@@ -214,10 +214,10 @@ func _ready() -> void:
 	_assert(GameState.get_total_shards() > before_deep, "Bot collected Sunlit Cove s_deep underwater shard in open lagoon!")
 	# 5.6. Swim through open lagoon_0..5 chimes in Sunlit Cove
 	var cove_chimes_before := GameState.get_total_chimes()
-	p.teleport_to(Vector3(-8.8, 0.8, -14.0), PI * 0.5)
-	await _step_frames(4)
-	await _walk_toward(Vector3(2.8, 0.8, -14.0), 220, false, 0)
-	_assert(GameState.get_total_chimes() - cove_chimes_before >= 5, "Bot collected open Sunlit Cove lagoon chimes (%d)" % (GameState.get_total_chimes() - cove_chimes_before))
+	p.teleport_to(Vector3(-8.8, -0.4, -14.0), PI * 0.5)
+	await _step_frames(6)
+	await _walk_toward(Vector3(2.8, -0.4, -14.0), 220, false, 0)
+	_assert(GameState.get_total_chimes() - cove_chimes_before >= 6, "Bot swam & collected all 6 Sunlit Cove lagoon chimes (%d)" % (GameState.get_total_chimes() - cove_chimes_before))
 	# 5.7. Collect Sunlit Cove east_0..5 chimes along raft approach to lighthouse
 	var east_chimes_before := GameState.get_total_chimes()
 	for ci in range(6):

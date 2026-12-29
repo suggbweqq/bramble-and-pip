@@ -186,7 +186,7 @@ func _build_ui() -> void:
 	vb.add_child(row)
 
 	var ver := Label.new()
-	ver.text = "8 3D Worlds  •  Mobile Edition  •  v2.5.2"
+	ver.text = "8 3D Worlds  •  Mobile Edition  •  v2.5.3"
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 12)
 	ver.add_theme_color_override("font_color", Color(0.66, 0.76, 0.90))

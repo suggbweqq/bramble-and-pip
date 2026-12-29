@@ -558,7 +558,7 @@ static func _build_sunlit_cove(root: Node3D, result: Dictionary, portal_cb: Call
 	_add_chime_line(root, "sunlit_cove", Vector3(-9, 1.8, 10), Vector3(3.0, 0.0, 0.0), 6, "beach")
 	_add_chime_line(root, "sunlit_cove", Vector3(-11, 2.0, 4), Vector3(-1.2, 0.0, -2.5), 6, "pier")
 	_add_chime_line(root, "sunlit_cove", Vector3(4.0, 2.2, 2.0), Vector3(1.6, 0.48, -1.8), 6, "east")
-	_add_chime_line(root, "sunlit_cove", Vector3(-8.0, 1.0, -14.0), Vector3(2.0, 0.0, 0.0), 6, "lagoon")
+	_add_chime_line(root, "sunlit_cove", Vector3(-8.0, -0.25, -14.0), Vector3(2.0, 0.0, 0.0), 6, "lagoon")
 	_add_chime_line(root, "sunlit_cove", Vector3(-5, 7.5, -24), Vector3(2.0, 0.0, 0.0), 6, "arch")
 	CollectibleItem.spawn(root, "hollow", "sunlit_cove", "h1", Vector3(18, 17.2, -14))
 	CollectibleItem.spawn(root, "coin", "sunlit_cove", "c1", Vector3(-18, 2.2, -15))
