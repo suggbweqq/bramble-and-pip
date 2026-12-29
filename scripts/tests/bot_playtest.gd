@@ -216,7 +216,8 @@ func _ready() -> void:
 	var cove_chimes_before := GameState.get_total_chimes()
 	p.teleport_to(Vector3(-8.8, -0.4, -14.0), PI * 0.5)
 	await _step_frames(6)
-	var rem := await _walk_toward(Vector3(2.8, -0.4, -14.0), 220, false, 0)
+	var rem := await _walk_toward(Vector3(3.2, -0.4, -14.0), 220, false, 0)
+	await _step_frames(4)
 	print("Lagoon end pos=", p.global_position, " in_water=", p.in_water, " rem=", rem, " got=", GameState.get_total_chimes() - cove_chimes_before)
 	_assert(GameState.get_total_chimes() - cove_chimes_before >= 6, "Bot swam & collected all 6 Sunlit Cove lagoon chimes (%d)" % (GameState.get_total_chimes() - cove_chimes_before))
 	# 5.7. Collect Sunlit Cove east_0..5 chimes along raft approach to lighthouse
